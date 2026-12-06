@@ -1,36 +1,97 @@
 // ─────────────────────────────────────────────
-// 옷차림 추천 로직  ✍️ 직접 작성할 파일
-//
-// 이 앱의 차별점. API 없이 날씨 숫자만 보고 무엇을 입을지 정한다.
-// 규칙은 CLAUDE.md의 "옷차림 추천 로직" 표를 따른다.
-//
-// 화면 연결(App.tsx → OutfitCard)은 이미 되어 있어서,
-// 아래 함수가 값을 돌려주기만 하면 바로 화면에 표시된다.
+// 옷차림 추천 로직
+// 흐름: ① 기준 기온 → ② 기온 구간별 옷 → ③ 우산 → ④ 일교차
 // ─────────────────────────────────────────────
 
-// 입력: 추천에 쓰는 날씨 값
+// 입력: 추천에 쓰는 날씨 값 (예보를 못 받으면 null)
 export interface OutfitInput {
-  currentTemperature: number; // 지금 기온 (℃)
-  minTemperature: number | null; // 오늘 최저기온 (℃) — 예보를 못 받으면 null
-  maxTemperature: number | null; // 오늘 최고기온 (℃) — 예보를 못 받으면 null
-  maxPrecipitationProbability: number | null; // 오늘 최대 강수확률 (%) — 예보를 못 받으면 null
+  currentTemperature: number;
+  minTemperature: number | null;
+  maxTemperature: number | null;
+  maxPrecipitationProbability: number | null;
 }
 
-// 출력: 추천 결과
+// 출력: 추천 옷 + 추가 안내
 export interface OutfitRecommendation {
-  clothes: string[]; // 추천 옷 목록  예) ['코트', '히트텍', '니트', '두꺼운 바지']
-  tips: string[]; // 추가 안내 문구 예) ['우산 챙기세요', '일교차가 커요. 겉옷 챙기세요']
+  clothes: string[];
+  tips: string[];
 }
 
-// 날씨를 보고 옷차림을 추천한다
-// 아직 안 쓰는 인자라 tsc의 "사용하지 않는 인자" 검사에 걸리지 않도록 앞에 _를 붙여 둠 → 구현할 때 _를 지우고 사용
-export function recommendOutfit(_weatherInput: OutfitInput): OutfitRecommendation {
-  // TODO(직접 작성): 1단계 - 기온 구간별 기본 옷차림 (CLAUDE.md 표)
-  // TODO(직접 작성): 2단계 - 강수확률이 높으면 우산 안내
-  // TODO(직접 작성): 3단계 - 일교차(최고 - 최저)가 크면 겉옷 안내
+// 기온 구간 하나 (이 기온 이상이면 이 옷)
+interface TemperatureRange {
+  minTemperature: number;
+  clothes: string[];
+}
 
-  return {
-    clothes: [],
-    tips: [],
-  };
+// ── 기준값 (정해서 바꾸기) ──
+export const RAIN_PROBABILITY_THRESHOLD = 60; // 강수확률(%) 이상이면 우산 안내
+export const TEMPERATURE_GAP_THRESHOLD = 10; // 일교차(℃) 이상이면 겉옷 안내
+
+// ── 기온 구간표 (CLAUDE.md, 따뜻한 구간부터) ──
+export const TEMPERATURE_RANGES: TemperatureRange[] = [
+  { minTemperature: 28, clothes: ['민소매', '반팔', '반바지', '린넨 소재'] },
+  { minTemperature: 23, clothes: ['반팔', '얇은 셔츠', '반바지', '면바지'] },
+  { minTemperature: 17, clothes: ['얇은 가디건', '긴팔', '면바지', '청바지'] },
+  { minTemperature: 12, clothes: ['자켓', '가디건', '맨투맨', '니트'] },
+  { minTemperature: 5, clothes: ['코트', '히트텍', '니트', '두꺼운 바지'] },
+  { minTemperature: -Infinity, clothes: ['패딩', '두꺼운 코트', '목도리', '기모'] },
+];
+
+// ① 기준 기온: 지금 체감하는 현재 기온 (일교차는 ④에서 따로 안내)
+function getBaseTemperature(input: OutfitInput): number {
+  return input.currentTemperature;
+}
+
+// ② 기온 → 옷 목록 (따뜻한 구간부터 보다가 처음 맞는 구간)
+function getClothesForTemperature(temperature: number): string[] {
+  for (const range of TEMPERATURE_RANGES) {
+    if (temperature >= range.minTemperature) {
+      return range.clothes;
+    }
+  }
+  // 마지막 구간이 -Infinity라 여기까지 오지 않지만, NaN 등 예외 대비
+  return [];
+}
+
+// ③ 강수확률 → 우산 안내 (예보 없거나 기준 미만이면 null)
+function getRainTip(probability: number | null): string | null {
+  if (probability === null) {
+    return null;
+  }
+  if (probability >= RAIN_PROBABILITY_THRESHOLD) {
+    return `☂️ 비 올 확률 ${probability}%, 우산 챙기세요`;
+  }
+  return null;
+}
+
+// ④ 최저·최고 → 일교차 안내 (예보 없거나 기준 미만이면 null)
+function getTemperatureGapTip(minTemperature: number | null, maxTemperature: number | null): string | null {
+  if (minTemperature === null || maxTemperature === null) {
+    return null;
+  }
+  const gap = maxTemperature - minTemperature;
+  if (gap >= TEMPERATURE_GAP_THRESHOLD) {
+    return `🧥 일교차 ${Math.round(gap)}°C, 겉옷 챙기세요`;
+  }
+  return null;
+}
+
+// 진입점: 위 단계를 모아 결과 조립
+export function recommendOutfit(input: OutfitInput): OutfitRecommendation {
+  const baseTemperature = getBaseTemperature(input);
+  const clothes = getClothesForTemperature(baseTemperature);
+
+  const tips: string[] = [];
+
+  const rainTip = getRainTip(input.maxPrecipitationProbability);
+  if (rainTip !== null) {
+    tips.push(rainTip);
+  }
+
+  const temperatureGapTip = getTemperatureGapTip(input.minTemperature, input.maxTemperature);
+  if (temperatureGapTip !== null) {
+    tips.push(temperatureGapTip);
+  }
+
+  return { clothes, tips };
 }

@@ -185,7 +185,7 @@ npm run typecheck --prefix server
 - [x] 기상청 단기예보 연동 (시간별 + 3일 예보)
 - [x] 모바일 기준 화면 (현재 날씨 / 옷차림 / 예보 카드)
 - [x] TypeScript 전환 (client, server 모두 strict)
-- [ ] 옷차림 추천 로직 (`outfit.ts`)
+- [x] 옷차림 추천 로직 (`outfit.ts`: 기온 구간, 우산, 일교차)
 - [ ] 미세먼지 (에어코리아)
 - [ ] 꽃가루 지수
 - [ ] Vercel 배포 (서버리스 함수로 이전)
