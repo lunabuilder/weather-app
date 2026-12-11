@@ -39,12 +39,14 @@ React 웹앱 완성 → PWA(`vite-plugin-pwa`) → Capacitor로 안드로이드 
 |---|---|---|---|
 | 현재 날씨 | 기상청 단기예보 조회서비스(2.0) - 초단기실황 `getUltraSrtNcst` | 기상청 API허브 (apihub.kma.go.kr) | ✅ 연동 |
 | 3일 예보 | 기상청 단기예보 조회서비스(2.0) - 단기예보 `getVilageFcst` | 기상청 API허브 | ✅ 코드 완료 (API 활용신청 필요) |
-| 미세먼지 | 에어코리아 대기오염정보 조회서비스 | 공공데이터포털 (data.go.kr) | ⬜ 예정 |
-| 꽃가루 | 기상청 생활기상지수 조회서비스 (꽃가루농도위험지수) | 기상청 | ⬜ 예정 |
+| 미세먼지 | 에어코리아 측정소정보 `getNearbyMsrstnList` + 대기오염정보 `getMsrstnAcctoRltmMesureDnsty` | 공공데이터포털 (data.go.kr) | ✅ 코드 완료 (활용신청 필요) |
+| 꽃가루 | 기상청 보건기상지수 조회서비스(3.0) 꽃가루농도위험지수 (참나무/소나무/잡초류) | 공공데이터포털 (data.go.kr) | ✅ 코드 완료 (활용신청 필요) |
 
 - 기상청 API허브는 API마다 **활용신청을 따로** 해야 한다. (초단기실황만 신청하면 단기예보는 403)
-- 미세먼지는 측정소 이름 기반 조회라, 위치에서 근처 측정소를 찾는 API를 먼저 거쳐야 한다. 이때 위경도가 아니라 TM 좌표를 쓴다.
-- 꽃가루는 봄(4~6월)·가을(9~10월) 시즌에만 데이터가 있다.
+- 미세먼지는 측정소 이름 기반 조회라, 위치에서 근처 측정소를 찾는 API를 먼저 거쳐야 한다. 이때 위경도가 아니라 TM 좌표를 쓴다 (`server/utils/tmCoordinate.ts`, proj4 라이브러리). 가장 가까운 측정소가 점검 중(`-`)이면 다음 측정소로 넘어간다.
+- 꽃가루는 나무(참나무·소나무) 4~6월, 잡초류 8~10월에만 데이터가 있다. 비시즌에는 API를 부르지 않고 `inSeason: false`로 응답한다.
+- 꽃가루는 행정구역코드(`areaNo`)로 조회 → 위경도에서 가장 가까운 시·도 대표 지점을 골라 코드를 정한다 (`server/utils/pollenArea.ts`).
+- 미세먼지·꽃가루는 기상청 API허브 키가 아니라 **공공데이터포털 키**(`DATA_GO_KR_SERVICE_KEY`)를 쓴다.
 
 ### 기상청 API 주의사항
 
@@ -62,21 +64,26 @@ React 웹앱 완성 → PWA(`vite-plugin-pwa`) → Capacitor로 안드로이드 
 ```
 weather-app/
 ├── package.json                  # 루트: client + server 동시 실행 스크립트
+├── vercel.json                   # Vercel 배포 설정 (빌드 명령, /api → 서버리스 함수)
+├── api/
+│   └── index.ts                  # Vercel 서버리스 함수 진입점 (server/app.ts를 그대로 내보냄)
 ├── client/                       # 프론트엔드 (React + Vite + TypeScript)
 │   ├── tsconfig.json             # 타입 검사 설정 (strict)
 │   ├── vite.config.ts            # 개발 중 /api 요청을 localhost:5000으로 프록시
 │   ├── .env.example              # VITE_API_URL (비워두면 /api)
 │   └── src/
-│       ├── App.tsx               # 화면 조립: 현재 날씨 → 옷차림 → 예보
+│       ├── App.tsx               # 화면 조립: 현재 날씨 → 옷차림 → 예보 → 미세먼지 → 꽃가루
 │       ├── types/
 │       │   └── weather.ts        # 서버 응답 타입 (CurrentWeather, Forecast 등)
 │       ├── components/           # UI 컴포넌트 (컴포넌트마다 폴더, .tsx + .css)
 │       │   ├── WeatherCard/      # 현재 날씨
 │       │   ├── OutfitCard/       # 옷차림 추천
 │       │   ├── ForecastCard/     # 시간별 + 3일 예보
+│       │   ├── DustCard/         # 미세먼지 (PM10/PM2.5 농도와 등급)
+│       │   ├── PollenCard/       # 꽃가루 위험지수 (비시즌 안내)
 │       │   └── SearchBar/        # (미사용, 보관 중 — JavaScript 그대로)
 │       ├── hooks/
-│       │   └── useWeather.ts     # 위치 → 현재 날씨 + 예보 병렬 조회, 로딩/에러 상태
+│       │   └── useWeather.ts     # 위치 → 날씨·예보·미세먼지·꽃가루 병렬 조회, 로딩/에러 상태
 │       ├── services/             # 외부와 통신하는 코드
 │       │   ├── weatherApi.ts     # 서버 API 호출
 │       │   └── location.ts       # 현재 위치 (앱 전환 시 Capacitor 플러그인으로 교체)
@@ -84,16 +91,22 @@ weather-app/
 │           └── outfit.ts         # 옷차림 추천 로직 (순수 함수)
 └── server/                       # 백엔드 (Express + TypeScript) — API 키 보관 + 공공 API 프록시
     ├── tsconfig.json             # 타입 검사 설정 (strict)
-    ├── index.ts                  # 서버 진입점, 라우트 등록
-    ├── .env.example              # PORT, WEATHER_HUB_SERVICE_KEY
+    ├── app.ts                    # Express 앱 조립 (라우트 등록) — 로컬과 Vercel이 같이 씀
+    ├── index.ts                  # 로컬 개발용 실행 (5000번 포트)
+    ├── .env.example              # PORT, WEATHER_HUB_SERVICE_KEY, DATA_GO_KR_SERVICE_KEY
     ├── types/
     │   └── weather.ts            # 응답 타입 (client/src/types/weather.ts와 같은 모양)
     ├── routes/
     │   ├── weatherKma.ts         # 기상청: /current(초단기실황), /forecast(단기예보)
+    │   ├── airKorea.ts           # 에어코리아: /dust (근처 측정소 → 실시간 미세먼지)
+    │   ├── pollenKma.ts          # 기상청 꽃가루 위험지수
 │   └── weather.js            # (미사용, 보관 중 — OpenWeatherMap, JavaScript 그대로)
     └── utils/
-        ├── kmaTime.ts            # 발표 시각(base_date, base_time) 계산
-        └── kmaGrid.ts            # 위경도 → 기상청 격자좌표 변환
+        ├── kmaTime.ts            # 발표 시각 계산 (단기예보, 꽃가루)
+        ├── kmaGrid.ts            # 위경도 → 기상청 격자좌표 변환
+        ├── tmCoordinate.ts       # 위경도 → TM 좌표 변환 (에어코리아 근처 측정소용)
+        ├── pollenArea.ts         # 위경도 → 꽃가루 지역코드(시·도)
+        └── location.ts           # 쿼리의 lat/lon 읽기
 ```
 
 ### 구조 원칙
@@ -137,13 +150,15 @@ npm run install:all
 cp server/.env.example server/.env
 ```
 
-`server/.env`에 기상청 API허브 인증키 입력:
+`server/.env`에 인증키 입력:
 ```
 PORT=5000
-WEATHER_HUB_SERVICE_KEY=발급받은_인증키
+WEATHER_HUB_SERVICE_KEY=기상청_API허브_인증키
+DATA_GO_KR_SERVICE_KEY=공공데이터포털_일반인증키_Decoding
 ```
 
-기상청 API허브(apihub.kma.go.kr)에서 단기예보 조회서비스(2.0)의 **초단기실황**, **단기예보**를 각각 활용신청해야 한다.
+- 기상청 API허브(apihub.kma.go.kr): 단기예보 조회서비스(2.0)의 **초단기실황**, **단기예보** 활용신청
+- 공공데이터포털(data.go.kr): **한국환경공단_에어코리아_측정소정보**, **한국환경공단_에어코리아_대기오염정보**, **기상청_보건기상지수 조회서비스(3.0)** 활용신청 (키 1개를 셋이 같이 씀)
 
 ### 3. 개발 서버 실행
 
@@ -175,6 +190,9 @@ npm run typecheck --prefix server
 |--------|----------|------|
 | GET | `/api/weather-kma/current?lat={위도}&lon={경도}` | 현재 날씨 (기온, 습도, 풍속, 1시간 강수량, 강수형태) |
 | GET | `/api/weather-kma/forecast?lat={위도}&lon={경도}` | 오늘/내일/모레 요약(최저·최고기온, 강수확률, 대표 날씨) + 앞으로 24시간 예보 |
+| GET | `/api/air-korea/dust?lat={위도}&lon={경도}` | 가까운 측정소의 미세먼지·초미세먼지 농도와 등급 (위치 없으면 종로구 측정소) |
+| GET | `/api/pollen-kma?lat={위도}&lon={경도}` | 꽃가루 위험지수 (06시 발표 → 오늘, 18시 발표 → 내일). 비시즌이면 `inSeason: false` |
+| GET | `/api/health` | 서버 동작 확인 |
 
 실패 시 `{ "error": "메시지" }` 형태로 응답한다.
 
@@ -186,10 +204,13 @@ npm run typecheck --prefix server
 - [x] 모바일 기준 화면 (현재 날씨 / 옷차림 / 예보 카드)
 - [x] TypeScript 전환 (client, server 모두 strict)
 - [x] 옷차림 추천 로직 (`outfit.ts`: 기온 구간, 우산, 일교차)
-- [ ] 미세먼지 (에어코리아)
-- [ ] 꽃가루 지수
-- [ ] Vercel 배포 (서버리스 함수로 이전)
-- [ ] PWA → Capacitor 안드로이드 → iOS
+- [x] 미세먼지 (에어코리아, 근처 측정소 자동 선택)
+- [x] 꽃가루 지수 (비시즌 처리)
+- [x] Vercel 배포 구조 (`api/index.ts` + `vercel.json`, 로컬 `vercel build`로 확인)
+- [x] 홈 화면에 추가 (manifest + 아이콘)
+- [ ] 옷차림: 미세먼지 마스크 / 꽃가루 안경·마스크 안내 (`outfit.ts`의 `getDustTip`, `getPollenTip`)
+- [ ] 실제 Vercel 배포 + 폰에서 확인
+- [ ] 서비스 워커(오프라인) → Capacitor 안드로이드 → iOS
 
 ## 스토어 출시 준비 (2차 목표)
 
@@ -214,3 +235,11 @@ npm run typecheck --prefix server
 - 로딩 상태 표시 (스켈레톤 또는 스피너)
 - 꽃가루 비시즌(데이터 없음) 처리
 - 다양한 화면 크기 대응 (반응형)
+
+## Vercel 배포
+
+1. GitHub에 push → [vercel.com](https://vercel.com)에서 저장소 Import (설정은 `vercel.json`이 알아서 함, Root Directory는 비워 둔다)
+2. Settings → Environment Variables에 `WEATHER_HUB_SERVICE_KEY`, `DATA_GO_KR_SERVICE_KEY` 추가 → Redeploy
+3. 폰에서 배포 주소 접속 → 위치 권한 허용 → 공유 버튼 → **홈 화면에 추가**
+
+구조: 화면(`client/dist`)은 정적 파일로, `/api/*` 요청은 `api/index.ts` 서버리스 함수 하나로 들어가 Express(`server/app.ts`)가 라우트를 나눈다. 함수는 서울 리전(`icn1`)에서 실행된다.
