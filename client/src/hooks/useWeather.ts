@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { weatherApi } from '../services/weatherApi';
 import { getCurrentLocation } from '../services/location';
-import type { CurrentWeather, Forecast, GeoLocation } from '../types/weather';
+import type { CurrentWeather, Dust, Forecast, GeoLocation, Pollen } from '../types/weather';
 
 // 에러 객체에서 메시지를 꺼낸다 (catch로 잡힌 값은 Error가 아닐 수도 있어서 타입이 unknown)
 function getErrorMessage(error: unknown): string {
@@ -22,6 +22,12 @@ export function useWeather() {
   const [error, setError] = useState<string | null>(null);
   // 예보 에러 메시지 (예보만 실패해도 현재 날씨는 보여주기 위해 따로 관리)
   const [forecastError, setForecastError] = useState<string | null>(null);
+  // 미세먼지 데이터와 에러 (날씨와 따로: 미세먼지만 실패해도 나머지는 보여준다)
+  const [dust, setDust] = useState<Dust | null>(null);
+  const [dustError, setDustError] = useState<string | null>(null);
+  // 꽃가루 데이터와 에러
+  const [pollen, setPollen] = useState<Pollen | null>(null);
+  const [pollenError, setPollenError] = useState<string | null>(null);
   // 위치 안내 문구 (위치를 못 가져와서 기본 위치를 쓸 때 표시)
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
 
@@ -30,6 +36,8 @@ export function useWeather() {
     setLoading(true);
     setError(null);
     setForecastError(null);
+    setDustError(null);
+    setPollenError(null);
     setLocationNotice(null);
 
     // 1단계: 위치 가져오기 (실패해도 기본 위치로 계속 진행)
@@ -40,12 +48,15 @@ export function useWeather() {
       setLocationNotice(`${getErrorMessage(locationError)}. 기본 위치(서울 종로)로 보여드려요.`);
     }
 
-    // 2단계: 현재 날씨와 예보를 동시에 요청
+    // 2단계: 현재 날씨, 예보, 미세먼지, 꽃가루를 동시에 요청
     // Promise.all은 하나라도 실패하면 전체가 실패하므로,
     // 각각의 성공/실패를 따로 받을 수 있는 Promise.allSettled를 쓴다
-    const [weatherResult, forecastResult] = await Promise.allSettled([
+    // (4개를 차례로 기다리면 느리니까 한꺼번에 보내고 모두 끝날 때까지 기다린다)
+    const [weatherResult, forecastResult, dustResult, pollenResult] = await Promise.allSettled([
       weatherApi.getCurrentWeather(location),
       weatherApi.getForecast(location),
+      weatherApi.getDust(location),
+      weatherApi.getPollen(location),
     ]);
 
     // 현재 날씨 결과 반영
@@ -64,6 +75,22 @@ export function useWeather() {
       setForecastError(getErrorMessage(forecastResult.reason));
     }
 
+    // 미세먼지 결과 반영
+    if (dustResult.status === 'fulfilled') {
+      setDust(dustResult.value);
+    } else {
+      setDust(null);
+      setDustError(getErrorMessage(dustResult.reason));
+    }
+
+    // 꽃가루 결과 반영
+    if (pollenResult.status === 'fulfilled') {
+      setPollen(pollenResult.value);
+    } else {
+      setPollen(null);
+      setPollenError(getErrorMessage(pollenResult.reason));
+    }
+
     setLoading(false);
   }, []);
 
@@ -72,5 +99,17 @@ export function useWeather() {
     fetchWeather();
   }, [fetchWeather]);
 
-  return { weather, forecast, loading, error, forecastError, locationNotice, fetchWeather };
+  return {
+    weather,
+    forecast,
+    dust,
+    pollen,
+    loading,
+    error,
+    forecastError,
+    dustError,
+    pollenError,
+    locationNotice,
+    fetchWeather,
+  };
 }

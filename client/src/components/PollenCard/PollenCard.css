@@ -1,0 +1,89 @@
+/* 꽃가루 카드 전체 (다른 카드와 같은 모양) */
+.pollen-card {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  margin-top: 16px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  color: #333;
+  text-align: left;
+}
+
+.pollen-card h2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+  color: #555;
+}
+
+.pollen-error {
+  color: #e74c3c;
+  font-size: 14px;
+  margin: 0;
+}
+
+/* 비시즌 안내 */
+.pollen-message {
+  margin: 0;
+  font-size: 14px;
+  color: #999;
+}
+
+.pollen-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* 한 줄: 종류 | 위험도 */
+.pollen-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 44px;
+  border-top: 1px solid #eee;
+  font-size: 15px;
+}
+
+.pollen-row:first-child {
+  border-top: none;
+}
+
+.pollen-label {
+  font-weight: bold;
+}
+
+/* 위험도 배지 */
+.pollen-risk {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+/* 위험 코드별 색: 낮음 → 보통 → 높음 → 매우높음 */
+.risk-0 {
+  background: #e3f0ff;
+  color: #1c64c8;
+}
+
+.risk-1 {
+  background: #e3f6e8;
+  color: #1e8a3e;
+}
+
+.risk-2 {
+  background: #fff0dc;
+  color: #c0640a;
+}
+
+.risk-3 {
+  background: #ffe3e3;
+  color: #c62828;
+}
+
+/* 지역, 출처 */
+.pollen-source {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: #999;
+}

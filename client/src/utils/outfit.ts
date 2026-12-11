@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────
 // 옷차림 추천 로직
-// 흐름: ① 기준 기온 → ② 기온 구간별 옷 → ③ 우산 → ④ 일교차
+// 흐름: ① 기준 기온 → ② 기온 구간별 옷 → ③ 우산 → ④ 일교차 → ⑤ 미세먼지 → ⑥ 꽃가루
 // ─────────────────────────────────────────────
 
 // 입력: 추천에 쓰는 날씨 값 (예보를 못 받으면 null)
@@ -9,6 +9,8 @@ export interface OutfitInput {
   minTemperature: number | null;
   maxTemperature: number | null;
   maxPrecipitationProbability: number | null;
+  dustGradeCode: number | null; // 미세먼지·초미세먼지 중 나쁜 쪽 등급 (1 좋음, 2 보통, 3 나쁨, 4 매우나쁨). 못 받으면 null
+  maxPollenRiskCode: number | null; // 꽃가루 종류 중 가장 높은 위험 코드 (0 낮음, 1 보통, 2 높음, 3 매우높음). 비시즌/못 받으면 null
 }
 
 // 출력: 추천 옷 + 추가 안내
@@ -76,6 +78,20 @@ function getTemperatureGapTip(minTemperature: number | null, maxTemperature: num
   return null;
 }
 
+// ⑤ 미세먼지 등급 → 마스크 안내 (못 받았거나 기준 미만이면 null)
+// TODO(직접 작성): CLAUDE.md "추가 조건" — 미세먼지 등급 나쁨(3) 이상이면 마스크 안내
+function getDustTip(dustGradeCode: number | null): string | null {
+  void dustGradeCode; // 작성 전 "안 쓰는 인자" 타입 오류 방지용. 구현하면 이 줄은 지운다
+  return null;
+}
+
+// ⑥ 꽃가루 위험 코드 → 안경/마스크 안내 (비시즌/못 받았거나 기준 미만이면 null)
+// TODO(직접 작성): CLAUDE.md "추가 조건" — 꽃가루 위험지수 높음 이상이면 안경/마스크 안내
+function getPollenTip(maxPollenRiskCode: number | null): string | null {
+  void maxPollenRiskCode; // 작성 전 "안 쓰는 인자" 타입 오류 방지용. 구현하면 이 줄은 지운다
+  return null;
+}
+
 // 진입점: 위 단계를 모아 결과 조립
 export function recommendOutfit(input: OutfitInput): OutfitRecommendation {
   const baseTemperature = getBaseTemperature(input);
@@ -91,6 +107,16 @@ export function recommendOutfit(input: OutfitInput): OutfitRecommendation {
   const temperatureGapTip = getTemperatureGapTip(input.minTemperature, input.maxTemperature);
   if (temperatureGapTip !== null) {
     tips.push(temperatureGapTip);
+  }
+
+  const dustTip = getDustTip(input.dustGradeCode);
+  if (dustTip !== null) {
+    tips.push(dustTip);
+  }
+
+  const pollenTip = getPollenTip(input.maxPollenRiskCode);
+  if (pollenTip !== null) {
+    tips.push(pollenTip);
   }
 
   return { clothes, tips };

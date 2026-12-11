@@ -1,4 +1,4 @@
-import type { CurrentWeather, Forecast, GeoLocation } from '../types/weather';
+import type { CurrentWeather, Dust, Forecast, GeoLocation, Pollen } from '../types/weather';
 
 // 서버 API 주소 (앱 전환을 위해 항상 환경변수를 거친다)
 // 개발 중에는 '/api' → vite.config.ts 프록시가 Node 서버로 넘겨준다
@@ -48,5 +48,17 @@ export const weatherApi = {
   getForecast(location: GeoLocation | null): Promise<Forecast> {
     const query = buildLocationQuery(location);
     return requestJson<Forecast>(`/weather-kma/forecast?${query}`, '예보를 가져오지 못했습니다');
+  },
+
+  // 에어코리아 미세먼지 (가까운 측정소) 조회
+  getDust(location: GeoLocation | null): Promise<Dust> {
+    const query = buildLocationQuery(location);
+    return requestJson<Dust>(`/air-korea/dust?${query}`, '미세먼지 정보를 가져오지 못했습니다');
+  },
+
+  // 기상청 꽃가루 위험지수 조회 (비시즌이면 inSeason: false로 온다)
+  getPollen(location: GeoLocation | null): Promise<Pollen> {
+    const query = buildLocationQuery(location);
+    return requestJson<Pollen>(`/pollen-kma?${query}`, '꽃가루 정보를 가져오지 못했습니다');
   },
 };
