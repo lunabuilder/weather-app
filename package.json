@@ -2,13 +2,19 @@
   "name": "weather-app",
   "version": "1.0.0",
   "description": "React + Node.js Weather Application",
+  "type": "module",
   "scripts": {
     "client": "npm run dev --prefix client",
     "server": "npm run dev --prefix server",
     "dev": "concurrently \"npm run server\" \"npm run client\"",
     "install:all": "npm install && npm install --prefix client && npm install --prefix server"
   },
-  "keywords": ["weather", "react", "nodejs", "express"],
+  "keywords": [
+    "weather",
+    "react",
+    "nodejs",
+    "express"
+  ],
   "author": "",
   "license": "ISC",
   "devDependencies": {
