@@ -105,3 +105,56 @@ export function getTodayKstDate(now: Date = new Date()): string {
   return formatKstDate(new Date(now.getTime() + KST_OFFSET_MS));
 }
 
+
+// ─────────────────────────────────────────────
+// 꽃가루 지수(보건기상지수)용 발표 시각 계산
+//
+// 규칙:
+// - 하루 2번 발표된다: 06시, 18시
+// - 발표 직후에는 아직 조회가 안 될 수 있어서 30분 여유를 둔다
+//   (예: 06:20 → 전날 18시 발표, 07:00 → 오늘 06시 발표, 19:00 → 오늘 18시 발표)
+// - API에는 'YYYYMMDDHH' 형식(10자리)으로 넣는다
+// ─────────────────────────────────────────────
+
+// 보건기상지수 발표 시각 목록 (시)
+const HEALTH_INDEX_HOURS = [6, 18];
+
+// 발표 후 이 분(minute)이 지나야 조회
+const HEALTH_INDEX_DELAY_MINUTES = 30;
+
+// 꽃가루 지수 발표 시각
+export interface HealthIndexAnnouncement {
+  time: string; // API에 넣을 값 'YYYYMMDDHH'
+  hour: number; // 발표 시 (6 또는 18)
+}
+
+export function getHealthIndexAnnouncement(now: Date = new Date()): HealthIndexAnnouncement {
+  // 한국 시각으로 바꾼다
+  const kstTime = new Date(now.getTime() + KST_OFFSET_MS);
+
+  // 지금이 하루 중 몇 분째인지
+  const minutesOfDay = kstTime.getUTCHours() * 60 + kstTime.getUTCMinutes();
+
+  // 조회 가능한 발표 시각 중 가장 늦은 것
+  let selectedHour: number | null = null;
+  for (const announcementHour of HEALTH_INDEX_HOURS) {
+    const availableFromMinute = announcementHour * 60 + HEALTH_INDEX_DELAY_MINUTES;
+    if (minutesOfDay >= availableFromMinute) {
+      selectedHour = announcementHour;
+    }
+  }
+
+  // 오늘 조회 가능한 발표가 없으면 (06:30 이전) 전날 18시 발표
+  if (selectedHour === null) {
+    const yesterday = new Date(kstTime.getTime() - 24 * ONE_HOUR_MS);
+    return { time: `${formatKstDate(yesterday)}18`, hour: 18 };
+  }
+
+  return { time: `${formatKstDate(kstTime)}${padTwoDigits(selectedHour)}`, hour: selectedHour };
+}
+
+// 지금 한국 시각의 월(1~12)을 돌려준다 (꽃가루 시즌 판단용)
+export function getCurrentKstMonth(now: Date = new Date()): number {
+  const kstTime = new Date(now.getTime() + KST_OFFSET_MS);
+  return kstTime.getUTCMonth() + 1;
+}

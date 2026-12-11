@@ -1,10 +1,10 @@
 import express from 'express';
 import type { Request, Response } from 'express';
 import axios from 'axios';
-import { getUltraShortNowcastBaseDateTime, getVillageForecastBaseDateTime, getTodayKstDate } from '../utils/kmaTime';
-import { convertLatLonToGrid } from '../utils/kmaGrid';
-import type { KmaGrid } from '../utils/kmaGrid';
-import type { CurrentWeather, DailyForecast, Forecast, HourlyForecast } from '../types/weather';
+import { getUltraShortNowcastBaseDateTime, getVillageForecastBaseDateTime, getTodayKstDate } from '../utils/kmaTime.js';
+import { convertLatLonToGrid } from '../utils/kmaGrid.js';
+import type { KmaGrid } from '../utils/kmaGrid.js';
+import type { CurrentWeather, DailyForecast, Forecast, HourlyForecast } from '../types/weather.js';
 
 const router = express.Router();
 
@@ -210,6 +210,8 @@ router.get('/current', async (req: Request<object, unknown, unknown, LocationQue
       precipitationTypeCode: precipitationTypeCode, // 강수형태 코드
       precipitationType: PRECIPITATION_TYPE_LABELS[precipitationTypeCode] || '알 수 없음', // 강수형태 설명
     };
+    // 초단기실황은 1시간마다 바뀌므로 5분 동안은 CDN(Vercel)이 캐시해도 된다 → API 호출 횟수 절약
+    res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=300');
     res.json(currentWeather);
   } catch (error) {
     sendRequestError(res, error, 'Failed to fetch weather data');
@@ -391,6 +393,8 @@ router.get('/forecast', async (req: Request<object, unknown, unknown, LocationQu
       daily: daily,
       hourly: hourly,
     };
+    // 단기예보는 3시간마다 발표되므로 10분 캐시
+    res.set('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=600');
     res.json(forecast);
   } catch (error) {
     sendRequestError(res, error, 'Failed to fetch forecast data');

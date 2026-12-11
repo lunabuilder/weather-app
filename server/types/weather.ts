@@ -54,3 +54,46 @@ export interface Forecast {
   daily: DailyForecast[]; // 오늘, 내일, 모레
   hourly: HourlyForecast[]; // 앞으로 24시간
 }
+
+// ─────────────────────────────────────────────
+// 미세먼지 (에어코리아)
+// ─────────────────────────────────────────────
+
+// 미세먼지 한 종류(PM10 또는 PM2.5)의 측정값
+export interface DustMeasurement {
+  value: number | null; // 농도 (㎍/㎥). 측정소 점검 중이면 null
+  gradeCode: number | null; // 등급 코드 (1 좋음, 2 보통, 3 나쁨, 4 매우나쁨). 모르면 null
+  grade: string; // 등급 설명 ('좋음' 등, 모르면 '정보 없음')
+}
+
+// GET /api/air-korea/dust 응답
+export interface Dust {
+  stationName: string; // 측정소 이름 (예: '종로구')
+  dataTime: string; // 측정 시각 (예: '2026-12-12 15:00')
+  pm10: DustMeasurement; // 미세먼지
+  pm25: DustMeasurement; // 초미세먼지
+  worstGradeCode: number | null; // 둘 중 더 나쁜 등급 코드 (옷차림 마스크 안내에 사용)
+  worstGrade: string; // 둘 중 더 나쁜 등급 설명
+}
+
+// ─────────────────────────────────────────────
+// 꽃가루 (기상청 보건기상지수)
+// ─────────────────────────────────────────────
+
+// 꽃가루 종류 하나의 위험도
+export interface PollenRisk {
+  pollenType: 'oak' | 'pine' | 'weeds'; // 종류 키
+  label: string; // 화면 이름 ('참나무' 등)
+  riskCode: number; // 위험 코드 (0 낮음, 1 보통, 2 높음, 3 매우높음)
+  risk: string; // 위험 설명
+}
+
+// GET /api/pollen-kma 응답
+export interface Pollen {
+  inSeason: boolean; // 지금이 꽃가루 시즌인지 (아니면 risks가 비어 있다)
+  areaName: string; // 조회한 지역 (시·도)
+  dayLabel: '오늘' | '내일' | null; // risks가 어느 날짜의 값인지
+  risks: PollenRisk[]; // 종류별 위험도 (시즌이 아니거나 아직 발표 전이면 빈 배열)
+  maxRiskCode: number | null; // 가장 높은 위험 코드 (옷차림 안내에 사용, 없으면 null)
+  message: string | null; // 비시즌 등 안내 문구
+}
