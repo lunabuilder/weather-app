@@ -5,6 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>날씨 옷차림</title>
+
+    <!-- 폰에서 "홈 화면에 추가"하면 앱처럼 열리게 하는 설정 (PWA) -->
+    <!-- 안드로이드(크롬): manifest 파일을 보고 이름·아이콘·전체화면 여부를 정한다 -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- 상단 상태표시줄 색 -->
+    <meta name="theme-color" content="#667eea" />
+    <!-- 아이폰(사파리)은 manifest 대신 아래 태그들을 읽는다 -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="날씨옷차림" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   </head>
   <body>
     <div id="root"></div>
