@@ -208,7 +208,7 @@ npm run typecheck --prefix server
 - [x] 꽃가루 지수 (비시즌 처리)
 - [x] Vercel 배포 구조 (`api/index.ts` + `vercel.json`, 로컬 `vercel build`로 확인)
 - [x] 홈 화면에 추가 (manifest + 아이콘)
-- [ ] 옷차림: 미세먼지 마스크 / 꽃가루 안경·마스크 안내 (`outfit.ts`의 `getDustTip`, `getPollenTip`)
+- [x] 옷차림: 미세먼지 나쁨 이상 마스크, 꽃가루 높음 이상 안경·마스크 안내
 - [ ] 실제 Vercel 배포 + 폰에서 확인
 - [ ] 서비스 워커(오프라인) → Capacitor 안드로이드 → iOS
 

@@ -28,6 +28,8 @@ interface TemperatureRange {
 // ── 기준값 (정해서 바꾸기) ──
 export const RAIN_PROBABILITY_THRESHOLD = 60; // 강수확률(%) 이상이면 우산 안내
 export const TEMPERATURE_GAP_THRESHOLD = 10; // 일교차(℃) 이상이면 겉옷 안내
+export const DUST_GRADE_THRESHOLD = 3; // 미세먼지 등급(3 나쁨) 이상이면 마스크 안내
+export const POLLEN_RISK_THRESHOLD = 2; // 꽃가루 위험(2 높음) 이상이면 안경/마스크 안내
 
 // ── 기온 구간표 (CLAUDE.md, 따뜻한 구간부터) ──
 export const TEMPERATURE_RANGES: TemperatureRange[] = [
@@ -79,16 +81,24 @@ function getTemperatureGapTip(minTemperature: number | null, maxTemperature: num
 }
 
 // ⑤ 미세먼지 등급 → 마스크 안내 (못 받았거나 기준 미만이면 null)
-// TODO(직접 작성): CLAUDE.md "추가 조건" — 미세먼지 등급 나쁨(3) 이상이면 마스크 안내
 function getDustTip(dustGradeCode: number | null): string | null {
-  void dustGradeCode; // 작성 전 "안 쓰는 인자" 타입 오류 방지용. 구현하면 이 줄은 지운다
+  if (dustGradeCode === null) {
+    return null;
+  }
+  if (dustGradeCode >= DUST_GRADE_THRESHOLD) {
+    return '😷 미세먼지 나쁨, 마스크 챙기세요';
+  }
   return null;
 }
 
 // ⑥ 꽃가루 위험 코드 → 안경/마스크 안내 (비시즌/못 받았거나 기준 미만이면 null)
-// TODO(직접 작성): CLAUDE.md "추가 조건" — 꽃가루 위험지수 높음 이상이면 안경/마스크 안내
 function getPollenTip(maxPollenRiskCode: number | null): string | null {
-  void maxPollenRiskCode; // 작성 전 "안 쓰는 인자" 타입 오류 방지용. 구현하면 이 줄은 지운다
+  if (maxPollenRiskCode === null) {
+    return null;
+  }
+  if (maxPollenRiskCode >= POLLEN_RISK_THRESHOLD) {
+    return '🌼 꽃가루 많음, 안경이나 마스크 챙기세요';
+  }
   return null;
 }
 
