@@ -6,6 +6,7 @@
 // 입력: 추천에 쓰는 날씨 값 (예보를 못 받으면 null)
 export interface OutfitInput {
   currentTemperature: number;
+  currentPrecipitationTypeCode: number; // 지금 강수형태 (0 없음, 1 비, 2 비/눈, 3 눈, 5 빗방울, 6 빗방울눈날림, 7 눈날림)
   minTemperature: number | null;
   maxTemperature: number | null;
   maxPrecipitationProbability: number | null;
@@ -27,6 +28,7 @@ interface TemperatureRange {
 
 // ── 기준값 (정해서 바꾸기) ──
 export const RAIN_PROBABILITY_THRESHOLD = 60; // 강수확률(%) 이상이면 우산 안내
+export const SMALL_UMBRELLA_PROBABILITY_THRESHOLD = 30; // 강수확률(%) 이상이면 작은 우산 안내
 export const TEMPERATURE_GAP_THRESHOLD = 10; // 일교차(℃) 이상이면 겉옷 안내
 export const DUST_GRADE_THRESHOLD = 3; // 미세먼지 등급(3 나쁨) 이상이면 마스크 안내
 export const POLLEN_RISK_THRESHOLD = 2; // 꽃가루 위험(2 높음) 이상이면 안경/마스크 안내
@@ -57,13 +59,29 @@ function getClothesForTemperature(temperature: number): string[] {
   return [];
 }
 
-// ③ 강수확률 → 우산 안내 (예보 없거나 기준 미만이면 null)
-function getRainTip(probability: number | null): string | null {
+// 눈만 오는 강수형태 코드 (나머지 0 이외 코드는 비가 섞임)
+const SNOW_ONLY_CODES = [3, 7];
+
+// ③ 지금 비·눈 + 강수확률 → 우산 안내 (확률 30% 미만이고 지금 안 오면 null)
+function getRainTip(currentPrecipitationTypeCode: number, probability: number | null): string | null {
+  // 확률을 알면 문구 뒤에 붙여서 판단은 사용자에게 맡긴다
+  const probabilityNote = probability === null ? '' : ` (12시간 내 최대 ${probability}%)`;
+
+  // 지금 실제로 내리고 있으면 확률과 상관없이 안내
+  if (SNOW_ONLY_CODES.includes(currentPrecipitationTypeCode)) {
+    return `☃️ 지금 눈이 와요${probabilityNote}`;
+  }
+  if (currentPrecipitationTypeCode !== 0) {
+    return `☔ 지금 비가 와요, 우산 챙기세요${probabilityNote}`;
+  }
   if (probability === null) {
     return null;
   }
   if (probability >= RAIN_PROBABILITY_THRESHOLD) {
     return `☂️ 비 올 확률 ${probability}%, 우산 챙기세요`;
+  }
+  if (probability >= SMALL_UMBRELLA_PROBABILITY_THRESHOLD) {
+    return `🌂 비 올 확률 ${probability}%, 작은 우산 있으면 좋아요`;
   }
   return null;
 }
@@ -109,7 +127,7 @@ export function recommendOutfit(input: OutfitInput): OutfitRecommendation {
 
   const tips: string[] = [];
 
-  const rainTip = getRainTip(input.maxPrecipitationProbability);
+  const rainTip = getRainTip(input.currentPrecipitationTypeCode, input.maxPrecipitationProbability);
   if (rainTip !== null) {
     tips.push(rainTip);
   }

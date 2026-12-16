@@ -9,7 +9,10 @@ import type { OutfitInput, OutfitRecommendation } from './utils/outfit';
 import type { CurrentWeather, DailyForecast, Dust, Forecast, Pollen } from './types/weather';
 import './App.css';
 
-// 현재 날씨 + 오늘 예보 + 미세먼지 + 꽃가루를 옷차림 추천 함수에 넘길 모양으로 만든다
+// 우산 판단에 쓰는 앞으로의 시간 (밤 11시 이후 "오늘" 예보가 없을 때도 동작하도록 시간별 예보 기준)
+const UPCOMING_RAIN_HOURS = 12;
+
+// 현재 날씨 + 예보 + 미세먼지 + 꽃가루를 옷차림 추천 함수에 넘길 모양으로 만든다
 // 못 받은 값은 null로 넘긴다
 function buildOutfitInput(
   weather: CurrentWeather,
@@ -17,17 +20,34 @@ function buildOutfitInput(
   dust: Dust | null,
   pollen: Pollen | null,
 ): OutfitInput {
-  // 오늘 예보 (daily 첫 번째가 '오늘')
+  // 오늘 예보 (23시 발표 이후에는 '내일'부터 시작해서 없을 수 있음)
   let today: DailyForecast | null = null;
   if (forecast && forecast.daily.length > 0 && forecast.daily[0].dayLabel === '오늘') {
     today = forecast.daily[0];
   }
 
+  // 강수확률: 앞으로 12시간 중 가장 높은 값
+  let maxPrecipitationProbability: number | null = null;
+  const upcomingHours = forecast ? forecast.hourly.slice(0, UPCOMING_RAIN_HOURS) : [];
+  if (upcomingHours.length > 0) {
+    maxPrecipitationProbability = Math.max(...upcomingHours.map((hour) => hour.precipitationProbability));
+  }
+
+  // 일교차: 오늘 최저·최고, 오늘 예보가 없으면 앞으로 24시간 기온으로 대신
+  let minTemperature: number | null = today ? today.minTemperature : null;
+  let maxTemperature: number | null = today ? today.maxTemperature : null;
+  if (!today && forecast && forecast.hourly.length > 0) {
+    const temperatures = forecast.hourly.map((hour) => hour.temperature);
+    minTemperature = Math.min(...temperatures);
+    maxTemperature = Math.max(...temperatures);
+  }
+
   return {
     currentTemperature: weather.temperature,
-    minTemperature: today ? today.minTemperature : null,
-    maxTemperature: today ? today.maxTemperature : null,
-    maxPrecipitationProbability: today ? today.maxPrecipitationProbability : null,
+    currentPrecipitationTypeCode: weather.precipitationTypeCode,
+    minTemperature: minTemperature,
+    maxTemperature: maxTemperature,
+    maxPrecipitationProbability: maxPrecipitationProbability,
     dustGradeCode: dust ? dust.worstGradeCode : null,
     maxPollenRiskCode: pollen ? pollen.maxRiskCode : null,
   };
