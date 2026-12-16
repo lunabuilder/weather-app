@@ -1,6 +1,7 @@
 import express from 'express';
 import type { Request, Response } from 'express';
 import axios from 'axios';
+import { httpClient, isTimeoutError } from '../utils/httpClient.js';
 import { parseLatLon } from '../utils/location.js';
 import type { LocationQuery } from '../utils/location.js';
 import { findPollenArea } from '../utils/pollenArea.js';
@@ -96,7 +97,7 @@ async function fetchPollenRisk(
 ): Promise<PollenFetchResult> {
   for (const areaNo of areaNos) {
     // 기상청 호출
-    const response = await axios.get<KmaResponse<KmaPollenItem>>(`${BASE_URL}/${config.operation}`, {
+    const response = await httpClient.get<KmaResponse<KmaPollenItem>>(`${BASE_URL}/${config.operation}`, {
       params: {
         serviceKey: SERVICE_KEY,
         pageNo: 1,
@@ -250,6 +251,10 @@ router.get('/', async (req: Request<object, unknown, unknown, LocationQuery>, re
     res.set('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=1800');
     res.json(pollen);
   } catch (error) {
+    if (isTimeoutError(error)) {
+      res.status(504).json({ error: '기상청 응답이 늦어요. 잠시 후 다시 시도해 주세요' });
+      return;
+    }
     // 네트워크 오류, 활용신청 안 됨(403) 등
     let status = 500;
     if (axios.isAxiosError(error) && error.response) {

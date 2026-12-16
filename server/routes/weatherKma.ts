@@ -1,6 +1,7 @@
 import express from 'express';
 import type { Request, Response } from 'express';
 import axios from 'axios';
+import { httpClient, isTimeoutError } from '../utils/httpClient.js';
 import { getUltraShortNowcastBaseDateTime, getVillageForecastBaseDateTime, getTodayKstDate } from '../utils/kmaTime.js';
 import { convertLatLonToGrid } from '../utils/kmaGrid.js';
 import type { KmaGrid } from '../utils/kmaGrid.js';
@@ -132,6 +133,11 @@ function extractItems<TItem>(responseData: KmaResponse<TItem>): { items: TItem[]
 
 // axios 에러에서 상태코드와 메시지를 꺼내 응답한다 (네트워크 오류 등)
 function sendRequestError(res: Response, error: unknown, fallbackMessage: string): void {
+  if (isTimeoutError(error)) {
+    res.status(504).json({ error: '기상청 응답이 늦어요. 잠시 후 다시 시도해 주세요' });
+    return;
+  }
+
   let status = 500;
   let message = fallbackMessage;
 
@@ -173,7 +179,7 @@ router.get('/current', async (req: Request<object, unknown, unknown, LocationQue
     const { baseDate, baseTime } = getUltraShortNowcastBaseDateTime();
 
     // 기상청 API 호출
-    const response = await axios.get<KmaResponse<KmaNowcastItem>>(`${BASE_URL}/getUltraSrtNcst`, {
+    const response = await httpClient.get<KmaResponse<KmaNowcastItem>>(`${BASE_URL}/getUltraSrtNcst`, {
       params: {
         authKey: SERVICE_KEY,
         pageNo: 1,
@@ -332,7 +338,7 @@ router.get('/forecast', async (req: Request<object, unknown, unknown, LocationQu
     const { baseDate, baseTime } = getVillageForecastBaseDateTime();
 
     // 기상청 API 호출 (한 번 발표에 수백~천여 개 항목이 와서 넉넉하게 요청)
-    const response = await axios.get<KmaResponse<KmaForecastItem>>(`${BASE_URL}/getVilageFcst`, {
+    const response = await httpClient.get<KmaResponse<KmaForecastItem>>(`${BASE_URL}/getVilageFcst`, {
       params: {
         authKey: SERVICE_KEY,
         pageNo: 1,

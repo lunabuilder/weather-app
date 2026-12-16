@@ -1,6 +1,7 @@
 import express from 'express';
 import type { Request, Response } from 'express';
 import axios from 'axios';
+import { httpClient, isTimeoutError } from '../utils/httpClient.js';
 import { parseLatLon } from '../utils/location.js';
 import type { LocationQuery } from '../utils/location.js';
 import { convertLatLonToTm } from '../utils/tmCoordinate.js';
@@ -200,7 +201,7 @@ async function fetchNearbyStationNames(latitude: number, longitude: number): Pro
   const { tmX, tmY } = convertLatLonToTm(latitude, longitude);
 
   // 근처 측정소 조회
-  const response = await axios.get<AirKoreaResponse<AirKoreaStationItem> | string>(NEARBY_STATION_URL, {
+  const response = await httpClient.get<AirKoreaResponse<AirKoreaStationItem> | string>(NEARBY_STATION_URL, {
     params: {
       serviceKey: SERVICE_KEY,
       returnType: 'json',
@@ -219,7 +220,7 @@ async function fetchNearbyStationNames(latitude: number, longitude: number): Pro
 
 // 측정소 하나의 가장 최근 측정값 (없으면 null)
 async function fetchLatestMeasurement(stationName: string): Promise<AirKoreaMeasurementItem | null> {
-  const response = await axios.get<AirKoreaResponse<AirKoreaMeasurementItem> | string>(MEASUREMENT_URL, {
+  const response = await httpClient.get<AirKoreaResponse<AirKoreaMeasurementItem> | string>(MEASUREMENT_URL, {
     params: {
       serviceKey: SERVICE_KEY,
       returnType: 'json',
@@ -310,6 +311,10 @@ router.get('/dust', async (req: Request<object, unknown, unknown, LocationQuery>
     // 후보 측정소가 모두 점검 중
     res.status(502).json({ error: '근처 측정소가 모두 점검 중이에요' });
   } catch (error) {
+    if (isTimeoutError(error)) {
+      res.status(504).json({ error: '에어코리아 응답이 늦어요. 잠시 후 다시 시도해 주세요' });
+      return;
+    }
     // 네트워크 오류, 인증 오류 등
     let message = '미세먼지 정보를 가져오지 못했습니다';
     let status = 500;
