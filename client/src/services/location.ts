@@ -38,11 +38,11 @@ export function getCurrentLocation(): Promise<GeoLocation> {
       (error) => {
         reject(new Error(LOCATION_ERROR_MESSAGES[error.code] || '현재 위치를 가져오지 못했어요'));
       },
-      // 옵션: 정확도보다 속도 우선, 최대 대기 시간, 5분 이내 위치는 재사용
+      // 옵션: 폰에서는 GPS 수준으로 정확하게, 최대 대기 시간, 1분 이내 위치는 재사용
       {
-        enableHighAccuracy: false,
+        enableHighAccuracy: true,
         timeout: LOCATION_TIMEOUT_MS,
-        maximumAge: 5 * 60 * 1000,
+        maximumAge: 60 * 1000,
       },
     );
   });

@@ -18,6 +18,13 @@ const NEARBY_STATION_URL = 'https://apis.data.go.kr/B552584/MsrstnInfoInqireSvc/
 // 측정소별 실시간 측정정보 조회 (측정소 이름 → 미세먼지 농도)
 const MEASUREMENT_URL = 'https://apis.data.go.kr/B552584/ArpltnInforInqireSvc/getMsrstnAcctoRltmMesureDnsty';
 
+// 에어코리아는 갱신 시간대(정각 전후)에 3~5초씩 걸리기도 해서 기본 5초보다 넉넉하게
+const AIRKOREA_TIMEOUT_MS = 10000;
+
+// 근처 측정소 목록은 위치가 같으면 바뀌지 않으니 서버 메모리에 하루 동안 기억 (느린 호출 1번 절약)
+const STATION_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const stationCache = new Map<string, { stationNames: string[]; expiresAt: number }>();
+
 // 위치가 없을 때 쓰는 기본 측정소 (날씨 기본 위치 '서울 종로'와 맞춤)
 const DEFAULT_STATION_NAME = '종로구';
 
@@ -200,8 +207,16 @@ async function fetchNearbyStationNames(latitude: number, longitude: number): Pro
   // 위경도 → TM 좌표
   const { tmX, tmY } = convertLatLonToTm(latitude, longitude);
 
+  // 같은 동네(약 100m 단위)는 기억해 둔 측정소 목록을 그대로 쓴다
+  const cacheKey = `${Math.round(tmX / 100)},${Math.round(tmY / 100)}`;
+  const cached = stationCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.stationNames;
+  }
+
   // 근처 측정소 조회
   const response = await httpClient.get<AirKoreaResponse<AirKoreaStationItem> | string>(NEARBY_STATION_URL, {
+    timeout: AIRKOREA_TIMEOUT_MS,
     params: {
       serviceKey: SERVICE_KEY,
       returnType: 'json',
@@ -215,12 +230,14 @@ async function fetchNearbyStationNames(latitude: number, longitude: number): Pro
   // 거리(tm)가 가까운 순서로 정렬해서 이름만 꺼낸다
   const sortedStations = [...stations].sort((first, second) => first.tm - second.tm);
   const stationNames = sortedStations.map((station) => station.stationName);
+  stationCache.set(cacheKey, { stationNames: stationNames, expiresAt: Date.now() + STATION_CACHE_TTL_MS });
   return stationNames;
 }
 
 // 측정소 하나의 가장 최근 측정값 (없으면 null)
 async function fetchLatestMeasurement(stationName: string): Promise<AirKoreaMeasurementItem | null> {
   const response = await httpClient.get<AirKoreaResponse<AirKoreaMeasurementItem> | string>(MEASUREMENT_URL, {
+    timeout: AIRKOREA_TIMEOUT_MS,
     params: {
       serviceKey: SERVICE_KEY,
       returnType: 'json',

@@ -3,6 +3,18 @@
   "installCommand": "npm run install:all",
   "buildCommand": "npm run build --prefix client",
   "outputDirectory": "client/dist",
-  "regions": ["icn1"],
-  "rewrites": [{ "source": "/api/(.*)", "destination": "/api" }]
+  "regions": [
+    "icn1"
+  ],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    }
+  ],
+  "functions": {
+    "api/index.ts": {
+      "maxDuration": 30
+    }
+  }
 }
