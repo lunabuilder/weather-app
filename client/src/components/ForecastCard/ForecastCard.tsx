@@ -67,7 +67,7 @@ export function ForecastCard({ forecast, errorMessage }: ForecastCardProps) {
         ))}
       </ul>
 
-      <h2>3일 예보</h2>
+      <h2>일별 예보</h2>
 
       {/* 일별: 세로 목록 */}
       <ul className="daily-list">

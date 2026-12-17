@@ -53,6 +53,17 @@ function buildOutfitInput(
   };
 }
 
+// 어디 날씨인지 보여줄 이름: 가장 가까운 미세먼지 측정소, 없으면 꽃가루 조회 지역(시·도)
+function getLocationLabel(dust: Dust | null, pollen: Pollen | null): string | null {
+  if (dust) {
+    return `${dust.stationName} 부근`;
+  }
+  if (pollen) {
+    return pollen.areaName;
+  }
+  return null;
+}
+
 function App() {
   // 현재 위치 날씨와 예보 (화면이 열리면 자동으로 불러온다)
   const { weather, forecast, dust, pollen, loading, error, forecastError, dustError, pollenError, locationNotice, fetchWeather } =
@@ -80,7 +91,11 @@ function App() {
       {error && <p className="error">{error}</p>}
 
       {/* 현재 날씨 → 옷차림 → 예보 → 미세먼지 → 꽃가루 순서 (CLAUDE.md) (가장 궁금한 것부터) */}
-      <WeatherCard weather={weather} />
+      <WeatherCard
+        weather={weather}
+        skyCode={forecast && forecast.hourly.length > 0 ? forecast.hourly[0].skyCode : null}
+        locationLabel={getLocationLabel(dust, pollen)}
+      />
       <OutfitCard recommendation={outfitRecommendation} />
       <ForecastCard forecast={forecast} errorMessage={forecastError} />
       <DustCard dust={dust} errorMessage={dustError} />

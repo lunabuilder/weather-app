@@ -14,7 +14,7 @@
   color: #555;
 }
 
-/* 두 번째 제목(3일 예보) 위 여백 */
+/* 두 번째 제목(일별 예보) 위 여백 */
 .forecast-card h2 + ul + h2 {
   margin-top: 20px;
 }

@@ -3,13 +3,19 @@ import type { CurrentWeather } from '../../types/weather';
 
 // 강수형태 코드 → 화면에 보여줄 이모지
 const PRECIPITATION_EMOJI: Record<number, string> = {
-  0: '🌤️',
   1: '🌧️',
   2: '🌨️',
   3: '❄️',
   5: '🌦️',
   6: '🌨️',
   7: '🌨️',
+};
+
+// 하늘상태 코드 → [이모지, 설명] (비·눈이 안 올 때 사용. 실황에는 하늘상태가 없어서 가장 가까운 시각 예보 값)
+const SKY_DISPLAY: Record<number, [string, string]> = {
+  1: ['☀️', '맑음'],
+  3: ['⛅', '구름많음'],
+  4: ['☁️', '흐림'],
 };
 
 // "20261121", "1500" → "11월 21일 15:00"
@@ -24,21 +30,24 @@ function formatBaseDateTime(baseDate: string, baseTime: string): string {
 // 이 컴포넌트가 받는 값 (Java로 치면 생성자 파라미터)
 interface WeatherCardProps {
   weather: CurrentWeather | null;
+  skyCode: number | null; // 가장 가까운 시각 예보의 하늘상태 (예보를 못 받으면 null)
+  locationLabel: string | null; // 어디 날씨인지 (예: '송현 부근'). 모르면 null
 }
 
-export function WeatherCard({ weather }: WeatherCardProps) {
+export function WeatherCard({ weather, skyCode, locationLabel }: WeatherCardProps) {
   // 데이터가 없으면 아무것도 그리지 않는다
   if (!weather) {
     return null;
   }
 
-  // 강수형태에 맞는 이모지 (모르는 코드면 기본 이모지)
-  const emoji = PRECIPITATION_EMOJI[weather.precipitationTypeCode] || '🌡️';
-
-  // 강수가 있을 때만 "비", "눈" 등을 설명으로 보여준다
-  let description = '맑음 또는 흐림 (강수 없음)';
+  // 비·눈이 오면 강수형태, 아니면 하늘상태(맑음/구름많음/흐림)로 보여준다
+  let emoji = '🌤️';
+  let description = '강수 없음';
   if (weather.precipitationTypeCode !== 0) {
+    emoji = PRECIPITATION_EMOJI[weather.precipitationTypeCode] || '🌡️';
     description = weather.precipitationType;
+  } else if (skyCode !== null && SKY_DISPLAY[skyCode]) {
+    [emoji, description] = SKY_DISPLAY[skyCode];
   }
 
   return (
@@ -52,7 +61,8 @@ export function WeatherCard({ weather }: WeatherCardProps) {
         <span>1시간 강수 {weather.rainfall1h}mm</span>
       </div>
       <p className="base-time">
-        {formatBaseDateTime(weather.baseDate, weather.baseTime)} 관측 · 격자 {weather.nx}, {weather.ny}
+        {locationLabel && `${locationLabel} · `}
+        {formatBaseDateTime(weather.baseDate, weather.baseTime)} 관측
       </p>
     </div>
   );

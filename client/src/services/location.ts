@@ -9,12 +9,19 @@ import type { GeoLocation } from '../types/weather';
 // 위치를 기다리는 최대 시간 (밀리초)
 const LOCATION_TIMEOUT_MS = 10000;
 
+// 위치 실패 사유 코드(GeolocationPositionError.code) → 안내 문구
+const LOCATION_ERROR_MESSAGES: Record<number, string> = {
+  1: '위치 권한이 꺼져 있어요', // PERMISSION_DENIED
+  2: '현재 위치를 찾지 못했어요', // POSITION_UNAVAILABLE
+  3: '위치 확인이 오래 걸려요', // TIMEOUT
+};
+
 // 현재 위치를 { latitude, longitude } 형태로 돌려준다. 실패하면 에러를 던진다.
 export function getCurrentLocation(): Promise<GeoLocation> {
   return new Promise((resolve, reject) => {
     // 브라우저가 위치 기능을 지원하지 않는 경우
     if (!navigator.geolocation) {
-      reject(new Error('이 브라우저는 위치 기능을 지원하지 않습니다'));
+      reject(new Error('이 브라우저는 위치 기능을 지원하지 않아요'));
       return;
     }
 
@@ -27,9 +34,9 @@ export function getCurrentLocation(): Promise<GeoLocation> {
           longitude: position.coords.longitude,
         });
       },
-      // 실패: 권한 거부, 시간 초과 등
+      // 실패: 브라우저 에러 문구(영어) 대신 사유별 한국어 안내
       (error) => {
-        reject(new Error(`위치를 가져오지 못했습니다 (${error.message})`));
+        reject(new Error(LOCATION_ERROR_MESSAGES[error.code] || '현재 위치를 가져오지 못했어요'));
       },
       // 옵션: 정확도보다 속도 우선, 최대 대기 시간, 5분 이내 위치는 재사용
       {

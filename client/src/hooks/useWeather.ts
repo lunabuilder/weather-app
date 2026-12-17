@@ -45,7 +45,7 @@ export function useWeather() {
     try {
       location = await getCurrentLocation();
     } catch (locationError) {
-      setLocationNotice(`${getErrorMessage(locationError)}. 기본 위치(서울 종로)로 보여드려요.`);
+      setLocationNotice(`${getErrorMessage(locationError)}. 서울 종로 기준으로 보여드려요.`);
     }
 
     // 2단계: 현재 날씨, 예보, 미세먼지, 꽃가루를 동시에 요청
