@@ -81,7 +81,7 @@ export function DustCard({ dust, errorMessage }: DustCardProps) {
 
       {/* 어느 측정소, 언제 값인지 */}
       <p className="dust-source">
-        {dust.stationName} 측정소 · {dust.dataTime}
+        {dust.stationName} 측정소 · {dust.dataTime} · WHO 권고 참고
       </p>
     </div>
   );
