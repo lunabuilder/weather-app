@@ -2,7 +2,13 @@ import express from 'express';
 import type { Request, Response } from 'express';
 import axios from 'axios';
 import { httpClient, isTimeoutError } from '../utils/httpClient.js';
-import { getUltraShortNowcastBaseDateTime, getVillageForecastBaseDateTime, getTodayKstDate } from '../utils/kmaTime.js';
+import {
+  getUltraShortNowcastBaseDateTime,
+  getVillageForecastBaseDateTime,
+  getDayStartForecastBaseDateTime,
+  getTodayKstDate,
+} from '../utils/kmaTime.js';
+import type { KmaBaseDateTime } from '../utils/kmaTime.js';
 import { convertLatLonToGrid } from '../utils/kmaGrid.js';
 import type { KmaGrid } from '../utils/kmaGrid.js';
 import type { CurrentWeather, DailyForecast, Forecast, HourlyForecast } from '../types/weather.js';
@@ -262,31 +268,48 @@ function toHourlyForecast(rawForecast: RawForecastAtTime): HourlyForecast {
   };
 }
 
+// 공식 최저/최고기온 (없으면 null)
+interface OfficialMinMax {
+  min: number | null;
+  max: number | null;
+}
+
+// 시각별 예보 묶음에서 특정 날짜의 공식 최저/최고기온(TMN/TMX)을 찾는다
+function findOfficialMinMax(rawForecasts: RawForecastAtTime[], date: string): OfficialMinMax {
+  const result: OfficialMinMax = { min: null, max: null };
+  for (const rawForecast of rawForecasts) {
+    if (rawForecast.date !== date) {
+      continue;
+    }
+    if (rawForecast.TMN !== undefined) {
+      result.min = Number(rawForecast.TMN);
+    }
+    if (rawForecast.TMX !== undefined) {
+      result.max = Number(rawForecast.TMX);
+    }
+  }
+  return result;
+}
+
 // 하루치 시각별 예보로 그날 요약(최저/최고기온, 최대 강수확률, 대표 날씨)을 만든다
+// dayStartMinMax: 그날 첫 발표에서 가져온 공식 최저/최고 (오늘 저녁처럼 최신 발표에 빠졌을 때 사용)
 function summarizeDay(
   date: string,
   dayLabel: DailyForecast['dayLabel'],
   rawForecastsOfDay: RawForecastAtTime[],
+  dayStartMinMax: OfficialMinMax | null = null,
 ): DailyForecast {
-  // 공식 최저/최고기온(TMN/TMX)이 있으면 그 값을 쓴다
-  let officialMin: number | null = null;
-  let officialMax: number | null = null;
-  for (const rawForecast of rawForecastsOfDay) {
-    if (rawForecast.TMN !== undefined) {
-      officialMin = Number(rawForecast.TMN);
-    }
-    if (rawForecast.TMX !== undefined) {
-      officialMax = Number(rawForecast.TMX);
-    }
-  }
+  // 공식 최저/최고기온(TMN/TMX): 최신 발표 → 그날 첫 발표 순서로 찾는다
+  const latestMinMax = findOfficialMinMax(rawForecastsOfDay, date);
+  const officialMin = latestMinMax.min ?? dayStartMinMax?.min ?? null;
+  const officialMax = latestMinMax.max ?? dayStartMinMax?.max ?? null;
 
   // 시각별 기온 목록 (TMP가 있는 시각만)
   const hourlyTemperatures = rawForecastsOfDay
     .filter((rawForecast) => rawForecast.TMP !== undefined)
     .map((rawForecast) => Number(rawForecast.TMP));
 
-  // 오늘은 이미 지난 시각의 예보가 없어서 TMN/TMX가 빠질 수 있다
-  // → 그럴 때는 남은 시각별 기온 중 최저/최고로 대신한다
+  // 그날 첫 발표까지 못 가져왔을 때만 남은 시각별 기온으로 대신한다
   let minTemperature = officialMin;
   let maxTemperature = officialMax;
   if (minTemperature === null) {
@@ -329,44 +352,78 @@ function summarizeDay(
   };
 }
 
+// 단기예보 한 발표를 받아 시각 순서대로 정렬한 묶음으로 돌려준다. 실패면 errorMessage
+async function fetchVillageForecast(
+  base: KmaBaseDateTime,
+  grid: KmaGrid,
+): Promise<{ rawForecasts: RawForecastAtTime[] } | { errorMessage: string }> {
+  // 한 번 발표에 수백~천여 개 항목이 와서 넉넉하게 요청
+  const response = await httpClient.get<KmaResponse<KmaForecastItem>>(`${BASE_URL}/getVilageFcst`, {
+    params: {
+      authKey: SERVICE_KEY,
+      pageNo: 1,
+      numOfRows: 2000,
+      dataType: 'JSON',
+      base_date: base.baseDate,
+      base_time: base.baseTime,
+      nx: grid.nx,
+      ny: grid.ny,
+    },
+  });
+
+  const extracted = extractItems(response.data);
+  if ('errorMessage' in extracted) {
+    return extracted;
+  }
+
+  const forecastsByDateTime = groupForecastByDateTime(extracted.items);
+  const sortedKeys = Object.keys(forecastsByDateTime).sort();
+  return { rawForecasts: sortedKeys.map((key) => forecastsByDateTime[key]) };
+}
+
+// 오늘 첫 발표(02시)를 따로 받아야 하는지. 최신 발표가 02시·05시(또는 02:10 전의 전날 23시)면 TMN/TMX가 이미 있다
+function needsDayStartForecast(latest: KmaBaseDateTime, dayStart: KmaBaseDateTime, today: string): boolean {
+  if (latest.baseDate === dayStart.baseDate && latest.baseTime === dayStart.baseTime) {
+    return false;
+  }
+  if (latest.baseDate === today && latest.baseTime === '0500') {
+    return false;
+  }
+  return true;
+}
+
 router.get('/forecast', async (req: Request<object, unknown, unknown, LocationQuery>, res: Response) => {
   try {
     // 위치 → 격자좌표
     const { nx, ny } = resolveGrid(req.query);
 
     // 지금 시각 기준으로 조회 가능한 가장 최근 발표 시각
-    const { baseDate, baseTime } = getVillageForecastBaseDateTime();
+    const now = new Date();
+    const latestBase = getVillageForecastBaseDateTime(now);
+    const { baseDate, baseTime } = latestBase;
 
-    // 기상청 API 호출 (한 번 발표에 수백~천여 개 항목이 와서 넉넉하게 요청)
-    const response = await httpClient.get<KmaResponse<KmaForecastItem>>(`${BASE_URL}/getVilageFcst`, {
-      params: {
-        authKey: SERVICE_KEY,
-        pageNo: 1,
-        numOfRows: 2000,
-        dataType: 'JSON',
-        base_date: baseDate,
-        base_time: baseTime,
-        nx: nx,
-        ny: ny,
-      },
-    });
+    // 오늘 최저/최고가 담긴 그날 첫 발표 (필요할 때만, 최신 발표와 동시에 요청)
+    const today = getTodayKstDate(now);
+    const dayStartBase = getDayStartForecastBaseDateTime(now);
+    const dayStartRequest = needsDayStartForecast(latestBase, dayStartBase, today)
+      ? fetchVillageForecast(dayStartBase, { nx, ny }).catch(() => null) // 실패해도 전체 응답은 살린다
+      : Promise.resolve(null);
 
-    // 응답 확인
-    const extracted = extractItems(response.data);
-    if ('errorMessage' in extracted) {
-      res.status(502).json({ error: extracted.errorMessage });
+    const [latestResult, dayStartResult] = await Promise.all([fetchVillageForecast(latestBase, { nx, ny }), dayStartRequest]);
+    if ('errorMessage' in latestResult) {
+      res.status(502).json({ error: latestResult.errorMessage });
       return;
     }
+    const sortedRawForecasts = latestResult.rawForecasts;
 
-    // 시각별로 묶고, 시간 순서대로 정렬
-    const forecastsByDateTime = groupForecastByDateTime(extracted.items);
-    const sortedKeys = Object.keys(forecastsByDateTime).sort();
-    const sortedRawForecasts = sortedKeys.map((key) => forecastsByDateTime[key]);
+    let todayDayStartMinMax: OfficialMinMax | null = null;
+    if (dayStartResult && 'rawForecasts' in dayStartResult) {
+      todayDayStartMinMax = findOfficialMinMax(dayStartResult.rawForecasts, today);
+    }
 
     // 오늘, 내일, 모레 날짜 (한국 시간 기준)
-    const now = new Date();
     const targetDays: { date: string; dayLabel: DailyForecast['dayLabel'] }[] = [
-      { date: getTodayKstDate(now), dayLabel: '오늘' },
+      { date: today, dayLabel: '오늘' },
       { date: getTodayKstDate(new Date(now.getTime() + ONE_DAY_MS)), dayLabel: '내일' },
       { date: getTodayKstDate(new Date(now.getTime() + 2 * ONE_DAY_MS)), dayLabel: '모레' },
     ];
@@ -382,7 +439,8 @@ router.get('/forecast', async (req: Request<object, unknown, unknown, LocationQu
         continue; // 그 날짜 예보가 없으면 건너뛴다
       }
       // TMN/TMX는 기온(TMP)과 같은 시각 묶음에 들어 있으므로 위 필터로 빠지지 않는다
-      daily.push(summarizeDay(targetDay.date, targetDay.dayLabel, rawForecastsOfDay));
+      const dayStartMinMax = targetDay.date === today ? todayDayStartMinMax : null;
+      daily.push(summarizeDay(targetDay.date, targetDay.dayLabel, rawForecastsOfDay, dayStartMinMax));
     }
 
     // 앞으로 24시간 시각별 예보 (기온이 있는 시각만)

@@ -100,6 +100,20 @@ export function getVillageForecastBaseDateTime(now: Date = new Date()): KmaBaseD
   return { baseDate: formatKstDate(kstTime), baseTime: `${padTwoDigits(selectedHour)}00` };
 }
 
+// 오늘 최저/최고기온(TMN/TMX)이 모두 들어 있는 그날 첫 단기예보 발표
+// 02:10 이후면 오늘 02시 발표, 그 전이면 전날 23시 발표
+export function getDayStartForecastBaseDateTime(now: Date = new Date()): KmaBaseDateTime {
+  const kstTime = new Date(now.getTime() + KST_OFFSET_MS);
+  const minutesOfDay = kstTime.getUTCHours() * 60 + kstTime.getUTCMinutes();
+
+  if (minutesOfDay < 2 * 60 + VILLAGE_FORECAST_DELAY_MINUTES) {
+    const yesterday = new Date(kstTime.getTime() - 24 * ONE_HOUR_MS);
+    return { baseDate: formatKstDate(yesterday), baseTime: '2300' };
+  }
+
+  return { baseDate: formatKstDate(kstTime), baseTime: '0200' };
+}
+
 // 지금 한국 날짜를 'YYYYMMDD'로 돌려준다 (예보에서 "오늘"을 찾을 때 사용)
 export function getTodayKstDate(now: Date = new Date()): string {
   return formatKstDate(new Date(now.getTime() + KST_OFFSET_MS));
