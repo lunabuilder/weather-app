@@ -6,7 +6,7 @@ import { PollenCard } from './components/PollenCard/PollenCard';
 import { useWeather } from './hooks/useWeather';
 import { recommendOutfit } from './utils/outfit';
 import type { OutfitInput, OutfitRecommendation } from './utils/outfit';
-import type { CurrentWeather, DailyForecast, Dust, Forecast, Pollen } from './types/weather';
+import type { CurrentWeather, DailyForecast, Dust, Forecast, Pollen, Region } from './types/weather';
 import './App.css';
 
 // 우산 판단에 쓰는 앞으로의 시간 (밤 11시 이후 "오늘" 예보가 없을 때도 동작하도록 시간별 예보 기준)
@@ -53,8 +53,11 @@ function buildOutfitInput(
   };
 }
 
-// 어디 날씨인지 보여줄 이름: 가장 가까운 미세먼지 측정소, 없으면 꽃가루 조회 지역(시·도)
-function getLocationLabel(dust: Dust | null, pollen: Pollen | null): string | null {
+// 어디 날씨인지 보여줄 이름: 동네 이름 → 가장 가까운 미세먼지 측정소 → 꽃가루 조회 지역(시·도)
+function getLocationLabel(region: Region | null, dust: Dust | null, pollen: Pollen | null): string | null {
+  if (region) {
+    return region.label;
+  }
   if (dust) {
     return `${dust.stationName} 부근`;
   }
@@ -66,7 +69,7 @@ function getLocationLabel(dust: Dust | null, pollen: Pollen | null): string | nu
 
 function App() {
   // 현재 위치 날씨와 예보 (화면이 열리면 자동으로 불러온다)
-  const { weather, forecast, dust, pollen, loading, error, forecastError, dustError, pollenError, locationNotice, fetchWeather } =
+  const { weather, forecast, dust, pollen, region, loading, error, forecastError, dustError, pollenError, locationNotice, fetchWeather } =
     useWeather();
 
   // 현재 날씨가 있을 때만 옷차림을 계산한다
@@ -94,7 +97,7 @@ function App() {
       <WeatherCard
         weather={weather}
         skyCode={forecast && forecast.hourly.length > 0 ? forecast.hourly[0].skyCode : null}
-        locationLabel={getLocationLabel(dust, pollen)}
+        locationLabel={getLocationLabel(region, dust, pollen)}
       />
       <OutfitCard recommendation={outfitRecommendation} />
       <ForecastCard forecast={forecast} errorMessage={forecastError} />

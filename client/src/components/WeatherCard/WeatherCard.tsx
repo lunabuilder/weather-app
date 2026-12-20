@@ -31,7 +31,7 @@ function formatBaseDateTime(baseDate: string, baseTime: string): string {
 interface WeatherCardProps {
   weather: CurrentWeather | null;
   skyCode: number | null; // 가장 가까운 시각 예보의 하늘상태 (예보를 못 받으면 null)
-  locationLabel: string | null; // 어디 날씨인지 (예: '송현 부근'). 모르면 null
+  locationLabel: string | null; // 어디 날씨인지 (예: '부평구 부평1동', 실패 시 '송현 부근'). 모르면 null
 }
 
 export function WeatherCard({ weather, skyCode, locationLabel }: WeatherCardProps) {

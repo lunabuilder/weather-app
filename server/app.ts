@@ -13,6 +13,7 @@ import cors from 'cors';
 import weatherKmaRoutes from './routes/weatherKma.js';
 import airKoreaRoutes from './routes/airKorea.js';
 import pollenKmaRoutes from './routes/pollenKma.js';
+import kakaoLocalRoutes from './routes/kakaoLocal.js';
 
 const app = express();
 
@@ -27,6 +28,9 @@ app.use('/api/air-korea', airKoreaRoutes);
 
 // 기상청 꽃가루 위험지수 (/api/pollen-kma)
 app.use('/api/pollen-kma', pollenKmaRoutes);
+
+// 카카오 동네 이름 (/api/location/region)
+app.use('/api/location', kakaoLocalRoutes);
 
 // 서버 동작 확인용
 app.get('/api/health', (_req, res) => {

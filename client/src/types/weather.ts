@@ -103,3 +103,15 @@ export interface Pollen {
   maxRiskCode: number | null; // 가장 높은 위험 코드 (옷차림 안내에 사용, 없으면 null)
   message: string | null; // 비시즌 등 안내 문구
 }
+
+// ─────────────────────────────────────────────
+// 동네 이름 (카카오 로컬 API, 행정동)
+// ─────────────────────────────────────────────
+
+// GET /api/location/region 응답
+export interface Region {
+  province: string; // 시·도 (예: '인천광역시')
+  district: string; // 시·군·구 (예: '부평구')
+  town: string; // 읍·면·동 (예: '부평1동')
+  label: string; // 화면용 이름 (예: '부평구 부평1동')
+}

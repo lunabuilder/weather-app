@@ -16,6 +16,11 @@ if (!process.env.DATA_GO_KR_SERVICE_KEY) {
   console.warn('⚠️  DATA_GO_KR_SERVICE_KEY가 없습니다. 미세먼지/꽃가루가 동작하지 않아요. server/.env를 확인하세요.');
 }
 
+// 카카오 키 누락 경고 (동네 이름)
+if (!process.env.KAKAO_REST_API_KEY) {
+  console.warn('⚠️  KAKAO_REST_API_KEY가 없습니다. 동네 이름 대신 측정소 이름이 보여요. server/.env를 확인하세요.');
+}
+
 // 서버 동작 확인용 (기존 주소 유지)
 app.get('/', (_req, res) => {
   res.json({ message: 'Weather API Server' });

@@ -1,4 +1,4 @@
-import type { CurrentWeather, Dust, Forecast, GeoLocation, Pollen } from '../types/weather';
+import type { CurrentWeather, Dust, Forecast, GeoLocation, Pollen, Region } from '../types/weather';
 
 // 서버 API 주소 (앱 전환을 위해 항상 환경변수를 거친다)
 // 개발 중에는 '/api' → vite.config.ts 프록시가 Node 서버로 넘겨준다
@@ -60,5 +60,11 @@ export const weatherApi = {
   getPollen(location: GeoLocation | null): Promise<Pollen> {
     const query = buildLocationQuery(location);
     return requestJson<Pollen>(`/pollen-kma?${query}`, '꽃가루 정보를 가져오지 못했습니다');
+  },
+
+  // 카카오 동네 이름 조회 (위치가 있을 때만 부른다)
+  getRegion(location: GeoLocation): Promise<Region> {
+    const query = buildLocationQuery(location);
+    return requestJson<Region>(`/location/region?${query}`, '동네 이름을 가져오지 못했습니다');
   },
 };
