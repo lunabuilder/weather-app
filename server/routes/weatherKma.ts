@@ -163,7 +163,7 @@ function sendRequestError(res: Response, error: unknown, fallbackMessage: string
 
 // ─────────────────────────────────────────────
 // 초단기실황 (현재 날씨)
-// 사용 예: GET /api/weather-kma/current?lat=37.47&lon=126.63
+// 사용 예: GET /api/weather-kma/current?lat=37.585&lon=126.982
 // ─────────────────────────────────────────────
 
 // 초단기실황 item 배열을 { 카테고리: 값 } 객체로 바꾼다
@@ -232,7 +232,7 @@ router.get('/current', async (req: Request<object, unknown, unknown, LocationQue
 
 // ─────────────────────────────────────────────
 // 단기예보 (오늘/내일/모레 요약 + 앞으로 24시간)
-// 사용 예: GET /api/weather-kma/forecast?lat=37.47&lon=126.63
+// 사용 예: GET /api/weather-kma/forecast?lat=37.585&lon=126.982
 // ─────────────────────────────────────────────
 
 // 단기예보 item 배열을 "시각별" 묶음으로 바꾼다

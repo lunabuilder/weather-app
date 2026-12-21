@@ -21,7 +21,7 @@ export function parseLatLon(query: LocationQuery): LatLon | null {
     return null;
   }
 
-  // 문자열을 숫자로 바꾼다 (예: '37.47' → 37.47)
+  // 문자열을 숫자로 바꾼다 (예: '37.585' → 37.585)
   const latitude = Number(query.lat);
   const longitude = Number(query.lon);
 

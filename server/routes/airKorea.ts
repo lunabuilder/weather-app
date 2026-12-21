@@ -239,7 +239,7 @@ async function fetchLatestMeasurement(stationName: string): Promise<AirKoreaMeas
 
 // ─────────────────────────────────────────────
 // 미세먼지 (가까운 측정소의 실시간 값)
-// 사용 예: GET /api/air-korea/dust?lat=37.47&lon=126.63
+// 사용 예: GET /api/air-korea/dust?lat=37.585&lon=126.982
 // ─────────────────────────────────────────────
 
 router.get('/dust', async (req: Request<object, unknown, unknown, LocationQuery>, res: Response) => {

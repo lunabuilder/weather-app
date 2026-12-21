@@ -147,7 +147,7 @@ async function fetchPollenRisk(
 
 // ─────────────────────────────────────────────
 // 꽃가루 위험지수
-// 사용 예: GET /api/pollen-kma?lat=37.47&lon=126.63
+// 사용 예: GET /api/pollen-kma?lat=37.585&lon=126.982
 // ─────────────────────────────────────────────
 
 router.get('/', async (req: Request<object, unknown, unknown, LocationQuery>, res: Response) => {

@@ -104,8 +104,8 @@ export interface Pollen {
 
 // GET /api/location/region 응답
 export interface Region {
-  province: string; // 시·도 (예: '인천광역시')
-  district: string; // 시·군·구 (예: '부평구')
-  town: string; // 읍·면·동 (예: '부평1동')
-  label: string; // 화면용 이름 (예: '부평구 부평1동')
+  province: string; // 시·도 (예: '서울특별시')
+  district: string; // 시·군·구 (예: '종로구')
+  town: string; // 읍·면·동 (예: '삼청동')
+  label: string; // 화면용 이름 (예: '서울 삼청동')
 }
