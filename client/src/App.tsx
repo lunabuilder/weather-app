@@ -4,6 +4,7 @@ import { ForecastCard } from './components/ForecastCard/ForecastCard';
 import { DustCard } from './components/DustCard/DustCard';
 import { PollenCard } from './components/PollenCard/PollenCard';
 import { useWeather } from './hooks/useWeather';
+import { useAutoRefresh, formatUpdatedAt } from './hooks/useAutoRefresh';
 import { recommendOutfit } from './utils/outfit';
 import type { OutfitInput, OutfitRecommendation } from './utils/outfit';
 import type { CurrentWeather, DailyForecast, Dust, Forecast, Pollen, Region } from './types/weather';
@@ -69,8 +70,24 @@ function getLocationLabel(region: Region | null, dust: Dust | null, pollen: Poll
 
 function App() {
   // 현재 위치 날씨와 예보 (화면이 열리면 자동으로 불러온다)
-  const { weather, forecast, dust, pollen, region, loading, error, forecastError, dustError, pollenError, locationNotice, fetchWeather } =
-    useWeather();
+  const {
+    weather,
+    forecast,
+    dust,
+    pollen,
+    region,
+    loading,
+    error,
+    forecastError,
+    dustError,
+    pollenError,
+    locationNotice,
+    lastUpdatedAt,
+    fetchWeather,
+  } = useWeather();
+
+  // 앱으로 돌아왔을 때·켜 둔 채 10분이 지나면 자동으로 다시 불러온다
+  const now = useAutoRefresh(fetchWeather, lastUpdatedAt, loading);
 
   // 현재 날씨가 있을 때만 옷차림을 계산한다
   let outfitRecommendation: OutfitRecommendation | null = null;
@@ -86,6 +103,9 @@ function App() {
       <button className="refresh-button" onClick={fetchWeather} disabled={loading}>
         {loading ? '불러오는 중...' : '새로고침'}
       </button>
+
+      {/* 마지막 업데이트 시각 */}
+      {lastUpdatedAt !== null && <p className="updated-at">{formatUpdatedAt(lastUpdatedAt, now)}</p>}
 
       {/* 위치를 못 가져왔을 때 안내 */}
       {locationNotice && <p className="notice">{locationNotice}</p>}

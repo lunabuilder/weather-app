@@ -30,6 +30,8 @@ export function useWeather() {
   const [pollenError, setPollenError] = useState<string | null>(null);
   // 동네 이름 (실패하면 null → 화면은 측정소 이름으로 대신한다)
   const [region, setRegion] = useState<Region | null>(null);
+  // 마지막으로 불러온 시각 (ms, 아직 없으면 null) → 자동 새로고침과 "N분 전 업데이트"에 쓴다
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
   // 위치 안내 문구 (위치를 못 가져와서 기본 위치를 쓸 때 표시)
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
 
@@ -97,6 +99,7 @@ export function useWeather() {
     // 동네 이름 결과 반영 (실패해도 에러를 띄우지 않는다)
     setRegion(regionResult.status === 'fulfilled' ? regionResult.value : null);
 
+    setLastUpdatedAt(Date.now());
     setLoading(false);
   }, []);
 
@@ -117,6 +120,7 @@ export function useWeather() {
     dustError,
     pollenError,
     locationNotice,
+    lastUpdatedAt,
     fetchWeather,
   };
 }

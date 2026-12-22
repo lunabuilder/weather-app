@@ -43,6 +43,14 @@
   cursor: not-allowed;
 }
 
+/* 마지막 업데이트 시각 (새로고침 버튼 바로 아래) */
+.updated-at {
+  margin: -12px 0 20px;
+  text-align: center;
+  font-size: 13px;
+  color: #888;
+}
+
 /* 위치를 못 가져왔을 때 안내 문구 */
 .notice {
   color: #8a6d3b;
