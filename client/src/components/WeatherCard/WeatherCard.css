@@ -60,3 +60,18 @@
 .weather-card p {
   line-height: 1.2;
 }
+
+/* 현재 날씨를 못 가져왔을 때: 다른 카드와 같은 흰 카드 */
+.weather-card-error {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  color: #333;
+}
+
+.weather-card-error h2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+  color: #555;
+}

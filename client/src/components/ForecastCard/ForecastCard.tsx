@@ -1,3 +1,4 @@
+import { CardError, StaleNotice } from '../CardStatus/CardStatus';
 import './ForecastCard.css';
 import type { Forecast } from '../../types/weather';
 
@@ -33,22 +34,22 @@ function formatHour(time: string): string {
 interface ForecastCardProps {
   forecast: Forecast | null;
   errorMessage: string | null; // 예보만 실패했을 때의 메시지
+  onRetry: () => void;
+  retrying: boolean;
 }
 
-export function ForecastCard({ forecast, errorMessage }: ForecastCardProps) {
-  // 예보만 실패한 경우: 카드 자리에 에러 안내
-  if (errorMessage) {
+export function ForecastCard({ forecast, errorMessage, onRetry, retrying }: ForecastCardProps) {
+  // 예보를 한 번도 못 받았으면: 카드 자리에 에러 안내 (아직 요청 전이면 그리지 않는다)
+  if (!forecast) {
+    if (!errorMessage) {
+      return null;
+    }
     return (
       <div className="forecast-card">
         <h2>예보</h2>
-        <p className="forecast-error">{errorMessage}</p>
+        <CardError message={errorMessage} onRetry={onRetry} retrying={retrying} />
       </div>
     );
-  }
-
-  // 아직 데이터가 없으면 그리지 않는다
-  if (!forecast) {
-    return null;
   }
 
   return (
@@ -84,6 +85,9 @@ export function ForecastCard({ forecast, errorMessage }: ForecastCardProps) {
           </li>
         ))}
       </ul>
+
+      {/* 이전 예보는 있는데 이번 새로고침만 실패했을 때 */}
+      {errorMessage && <StaleNotice />}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { CardError, StaleNotice } from '../CardStatus/CardStatus';
 import './PollenCard.css';
 import type { Pollen } from '../../types/weather';
 
@@ -11,22 +12,22 @@ const POLLEN_EMOJI: Record<string, string> = {
 interface PollenCardProps {
   pollen: Pollen | null;
   errorMessage: string | null; // 꽃가루만 실패했을 때의 메시지
+  onRetry: () => void;
+  retrying: boolean;
 }
 
-export function PollenCard({ pollen, errorMessage }: PollenCardProps) {
-  // 꽃가루만 실패한 경우: 카드 자리에 에러 안내
-  if (errorMessage) {
+export function PollenCard({ pollen, errorMessage, onRetry, retrying }: PollenCardProps) {
+  // 꽃가루를 한 번도 못 받았으면: 카드 자리에 에러 안내 (아직 요청 전이면 그리지 않는다)
+  if (!pollen) {
+    if (!errorMessage) {
+      return null;
+    }
     return (
       <div className="pollen-card">
         <h2>🌼 꽃가루</h2>
-        <p className="pollen-error">{errorMessage}</p>
+        <CardError message={errorMessage} onRetry={onRetry} retrying={retrying} />
       </div>
     );
-  }
-
-  // 아직 데이터가 없으면 그리지 않는다
-  if (!pollen) {
-    return null;
   }
 
   // 비시즌이거나 아직 발표 전: 안내 문구만
@@ -39,6 +40,7 @@ export function PollenCard({ pollen, errorMessage }: PollenCardProps) {
       <div className="pollen-card">
         <h2>🌼 꽃가루</h2>
         <p className="pollen-message">{message}</p>
+        {errorMessage && <StaleNotice />}
       </div>
     );
   }
@@ -69,6 +71,9 @@ export function PollenCard({ pollen, errorMessage }: PollenCardProps) {
         {dayText}
         {pollen.areaName} 기준 · 기상청 꽃가루농도위험지수
       </p>
+
+      {/* 이전 값은 있는데 이번 새로고침만 실패했을 때 */}
+      {errorMessage && <StaleNotice />}
     </div>
   );
 }

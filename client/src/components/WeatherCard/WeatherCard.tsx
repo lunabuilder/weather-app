@@ -1,3 +1,4 @@
+import { CardError, StaleNotice } from '../CardStatus/CardStatus';
 import './WeatherCard.css';
 import type { CurrentWeather } from '../../types/weather';
 
@@ -31,13 +32,24 @@ function formatBaseDateTime(baseDate: string, baseTime: string): string {
 interface WeatherCardProps {
   weather: CurrentWeather | null;
   skyCode: number | null; // 가장 가까운 시각 예보의 하늘상태 (예보를 못 받으면 null)
+  errorMessage: string | null; // 현재 날씨를 못 가져왔을 때의 메시지
+  onRetry: () => void;
+  retrying: boolean;
   locationLabel: string | null; // 어디 날씨인지 (예: '서울 삼청동', 실패 시 '종로구 부근'). 모르면 null
 }
 
-export function WeatherCard({ weather, skyCode, locationLabel }: WeatherCardProps) {
-  // 데이터가 없으면 아무것도 그리지 않는다
+export function WeatherCard({ weather, skyCode, errorMessage, onRetry, retrying, locationLabel }: WeatherCardProps) {
+  // 현재 날씨를 한 번도 못 받았으면: 카드 자리에 에러 안내 (아직 요청 전이면 그리지 않는다)
   if (!weather) {
-    return null;
+    if (!errorMessage) {
+      return null;
+    }
+    return (
+      <div className="weather-card-error">
+        <h2>현재 날씨</h2>
+        <CardError message={errorMessage} onRetry={onRetry} retrying={retrying} />
+      </div>
+    );
   }
 
   // 비·눈이 오면 강수형태, 아니면 하늘상태(맑음/구름많음/흐림)로 보여준다
@@ -64,6 +76,9 @@ export function WeatherCard({ weather, skyCode, locationLabel }: WeatherCardProp
         {locationLabel && `${locationLabel} · `}
         {formatBaseDateTime(weather.baseDate, weather.baseTime)} 관측
       </p>
+
+      {/* 이전 날씨는 있는데 이번 새로고침만 실패했을 때 */}
+      {errorMessage && <StaleNotice light />}
     </div>
   );
 }

@@ -11,14 +11,14 @@ export function OutfitCard({ recommendation }: OutfitCardProps) {
     return null;
   }
 
-  // 추천 로직이 아직 비어 있을 때 안내 (client/src/utils/outfit.ts 작성 전)
+  // 추천할 옷이나 안내가 하나도 없을 때
   const hasClothes = recommendation.clothes.length > 0;
   const hasTips = recommendation.tips.length > 0;
   if (!hasClothes && !hasTips) {
     return (
       <div className="outfit-card">
         <h2>👕 오늘의 옷차림</h2>
-        <p className="outfit-empty">추천 로직을 작성하면 여기에 표시돼요 (client/src/utils/outfit.ts)</p>
+        <p className="outfit-empty">지금 날씨로는 추천할 옷차림이 없어요</p>
       </div>
     );
   }

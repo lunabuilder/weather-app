@@ -17,7 +17,13 @@ function buildLocationQuery(location: GeoLocation | null): string {
 // 서버를 호출하고, 실패하면 서버가 보낸 에러 메시지로 에러를 던진다
 // <T>는 제네릭: 호출하는 쪽에서 응답 타입을 정한다 (Java의 제네릭 메서드와 같음)
 async function requestJson<T>(path: string, fallbackErrorMessage: string): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`);
+  } catch {
+    // 서버에 아예 닿지 못함 (오프라인, 서버 꺼짐 등)
+    throw new Error(navigator.onLine ? '서버에 연결하지 못했어요' : '인터넷 연결을 확인해 주세요');
+  }
 
   if (!response.ok) {
     // 에러 응답이 JSON이 아닐 수도 있으니 조심해서 읽는다

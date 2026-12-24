@@ -68,7 +68,7 @@ export function useWeather() {
     if (weatherResult.status === 'fulfilled') {
       setWeather(weatherResult.value);
     } else {
-      setWeather(null);
+      // 실패해도 이전 값은 지우지 않는다 (카드가 이전 값 + 안내를 보여준다)
       setError(getErrorMessage(weatherResult.reason));
     }
 
@@ -76,7 +76,6 @@ export function useWeather() {
     if (forecastResult.status === 'fulfilled') {
       setForecast(forecastResult.value);
     } else {
-      setForecast(null);
       setForecastError(getErrorMessage(forecastResult.reason));
     }
 
@@ -84,7 +83,6 @@ export function useWeather() {
     if (dustResult.status === 'fulfilled') {
       setDust(dustResult.value);
     } else {
-      setDust(null);
       setDustError(getErrorMessage(dustResult.reason));
     }
 
@@ -92,7 +90,6 @@ export function useWeather() {
     if (pollenResult.status === 'fulfilled') {
       setPollen(pollenResult.value);
     } else {
-      setPollen(null);
       setPollenError(getErrorMessage(pollenResult.reason));
     }
 

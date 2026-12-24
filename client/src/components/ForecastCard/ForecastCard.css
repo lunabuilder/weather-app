@@ -19,11 +19,6 @@
   margin-top: 20px;
 }
 
-.forecast-error {
-  color: #e74c3c;
-  font-size: 14px;
-  margin: 0;
-}
 
 /* ── 시간별 (가로 스크롤) ── */
 .hourly-list {

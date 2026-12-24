@@ -3,6 +3,7 @@ import { OutfitCard } from './components/OutfitCard/OutfitCard';
 import { ForecastCard } from './components/ForecastCard/ForecastCard';
 import { DustCard } from './components/DustCard/DustCard';
 import { PollenCard } from './components/PollenCard/PollenCard';
+import { SkeletonCards } from './components/Skeleton/Skeleton';
 import { useWeather } from './hooks/useWeather';
 import { useAutoRefresh, formatUpdatedAt } from './hooks/useAutoRefresh';
 import { recommendOutfit } from './utils/outfit';
@@ -86,6 +87,9 @@ function App() {
     fetchWeather,
   } = useWeather();
 
+  // 처음 불러오는 중 (아직 한 번도 결과를 못 받음)
+  const isFirstLoad = loading && lastUpdatedAt === null;
+
   // 앱으로 돌아왔을 때·켜 둔 채 10분이 지나면 자동으로 다시 불러온다
   const now = useAutoRefresh(fetchWeather, lastUpdatedAt, loading);
 
@@ -110,19 +114,26 @@ function App() {
       {/* 위치를 못 가져왔을 때 안내 */}
       {locationNotice && <p className="notice">{locationNotice}</p>}
 
-      {/* 현재 날씨 에러 메시지 */}
-      {error && <p className="error">{error}</p>}
-
       {/* 현재 날씨 → 옷차림 → 예보 → 미세먼지 → 꽃가루 순서 (CLAUDE.md) (가장 궁금한 것부터) */}
-      <WeatherCard
-        weather={weather}
-        skyCode={forecast && forecast.hourly.length > 0 ? forecast.hourly[0].skyCode : null}
-        locationLabel={getLocationLabel(region, dust, pollen)}
-      />
-      <OutfitCard recommendation={outfitRecommendation} />
-      <ForecastCard forecast={forecast} errorMessage={forecastError} />
-      <DustCard dust={dust} errorMessage={dustError} />
-      <PollenCard pollen={pollen} errorMessage={pollenError} />
+      {isFirstLoad ? (
+        // 처음 불러오는 동안: 카드 모양 회색 틀
+        <SkeletonCards />
+      ) : (
+        <>
+          <WeatherCard
+            weather={weather}
+            skyCode={forecast && forecast.hourly.length > 0 ? forecast.hourly[0].skyCode : null}
+            errorMessage={error}
+            onRetry={fetchWeather}
+            retrying={loading}
+            locationLabel={getLocationLabel(region, dust, pollen)}
+          />
+          <OutfitCard recommendation={outfitRecommendation} />
+          <ForecastCard forecast={forecast} errorMessage={forecastError} onRetry={fetchWeather} retrying={loading} />
+          <DustCard dust={dust} errorMessage={dustError} onRetry={fetchWeather} retrying={loading} />
+          <PollenCard pollen={pollen} errorMessage={pollenError} onRetry={fetchWeather} retrying={loading} />
+        </>
+      )}
     </div>
   );
 }

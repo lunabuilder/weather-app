@@ -15,14 +15,6 @@
   margin-bottom: 30px;
 }
 
-.error {
-  color: #e74c3c;
-  text-align: center;
-  padding: 10px;
-  background: #ffeaea;
-  border-radius: 8px;
-  margin-bottom: 20px;
-}
 
 /* 새로고침 버튼 (터치하기 쉽게 높이 44px 이상) */
 .refresh-button {

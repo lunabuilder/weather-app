@@ -1,3 +1,4 @@
+import { CardError, StaleNotice } from '../CardStatus/CardStatus';
 import './DustCard.css';
 import type { Dust, DustMeasurement } from '../../types/weather';
 
@@ -44,22 +45,22 @@ function DustRow({ label, measurement }: DustRowProps) {
 interface DustCardProps {
   dust: Dust | null;
   errorMessage: string | null; // 미세먼지만 실패했을 때의 메시지
+  onRetry: () => void;
+  retrying: boolean;
 }
 
-export function DustCard({ dust, errorMessage }: DustCardProps) {
-  // 미세먼지만 실패한 경우: 카드 자리에 에러 안내
-  if (errorMessage) {
+export function DustCard({ dust, errorMessage, onRetry, retrying }: DustCardProps) {
+  // 미세먼지를 한 번도 못 받았으면: 카드 자리에 에러 안내 (아직 요청 전이면 그리지 않는다)
+  if (!dust) {
+    if (!errorMessage) {
+      return null;
+    }
     return (
       <div className="dust-card">
         <h2>미세먼지</h2>
-        <p className="dust-error">{errorMessage}</p>
+        <CardError message={errorMessage} onRetry={onRetry} retrying={retrying} />
       </div>
     );
-  }
-
-  // 아직 데이터가 없으면 그리지 않는다
-  if (!dust) {
-    return null;
   }
 
   // 제목 옆 이모지: 둘 중 나쁜 등급 기준
@@ -83,6 +84,9 @@ export function DustCard({ dust, errorMessage }: DustCardProps) {
       <p className="dust-source">
         {dust.stationName} 측정소 · {dust.dataTime} · WHO 권고 참고
       </p>
+
+      {/* 이전 값은 있는데 이번 새로고침만 실패했을 때 */}
+      {errorMessage && <StaleNotice />}
     </div>
   );
 }
