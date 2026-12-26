@@ -98,7 +98,6 @@ weather-app/
 │       │   ├── weatherApi.ts     # 서버 API 호출
 │       │   └── location.ts       # 현재 위치 (앱 전환 시 Capacitor 플러그인으로 교체)
 │       └── utils/
-        ├── httpClient.ts         # 외부 API 공통 axios (5초 시간 제한)
 │           └── outfit.ts         # 옷차림 추천 로직 (순수 함수)
 └── server/                       # 백엔드 (Express + TypeScript) — API 키 보관 + 공공 API 프록시
     ├── tsconfig.json             # 타입 검사 설정 (strict)
@@ -115,6 +114,8 @@ weather-app/
     │   └── weather.js            # (미사용, 보관 중 — OpenWeatherMap, JavaScript 그대로)
     └── utils/
         ├── httpClient.ts         # 외부 API 공통 axios (5초 시간 제한)
+        ├── dustGrade.ts          # 미세먼지 등급 계산 (WHO 권고 참고 기준표)
+        ├── regionLabel.ts        # 카카오 행정구역 → "서울 삼청동" 같은 이름
         ├── kmaTime.ts            # 발표 시각 계산 (단기예보, 꽃가루)
         ├── kmaGrid.ts            # 위경도 → 기상청 격자좌표 변환
         ├── tmCoordinate.ts       # 위경도 → TM 좌표 변환 (에어코리아 근처 측정소용)
@@ -206,6 +207,16 @@ npm run typecheck --prefix server
 ```
 
 `client`의 `npm run build`는 타입 검사를 통과해야 빌드된다.
+
+### 5. 테스트
+
+```bash
+npm test   # server + client 테스트 (Vitest)
+```
+
+- 테스트 파일은 대상 파일 옆에 `*.test.ts`로 둔다 (예: `server/utils/kmaTime.test.ts`).
+- 외부 API를 부르지 않아서 인증키 없이, 오프라인에서도 돈다.
+- 대상: 발표 시각 계산(`kmaTime`), 격자 변환(`kmaGrid`), 미세먼지 등급(`dustGrade`), 동네 이름(`regionLabel`), 옷차림 추천(`outfit`), 업데이트 시각 문구(`useAutoRefresh`)
 
 ## Vercel 배포
 

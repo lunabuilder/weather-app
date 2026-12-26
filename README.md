@@ -100,6 +100,7 @@ flowchart LR
 npm run install:all               # client + server 의존성 설치
 cp server/.env.example server/.env  # 인증키 입력 (아래 문서 참고)
 npm run dev                       # 화면 http://localhost:5173, 서버 http://localhost:5000
+npm test                          # 테스트 (Vitest, 인증키 없이 동작)
 ```
 
 필요한 인증키와 활용신청 목록, API 엔드포인트, 폴더 구조는 [개발 문서](docs/development.md)에 정리했다.
