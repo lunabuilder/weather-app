@@ -115,6 +115,7 @@ weather-app/
     └── utils/
         ├── httpClient.ts         # 외부 API 공통 axios (5초 시간 제한)
         ├── dustGrade.ts          # 미세먼지 등급 계산 (WHO 권고 참고 기준표)
+        ├── feelsLike.ts          # 체감온도 (겨울 바람, 여름 습도)
         ├── regionLabel.ts        # 카카오 행정구역 → "서울 삼청동" 같은 이름
         ├── kmaTime.ts            # 발표 시각 계산 (단기예보, 꽃가루)
         ├── kmaGrid.ts            # 위경도 → 기상청 격자좌표 변환
@@ -131,11 +132,19 @@ weather-app/
 - **로직과 화면 분리**: API 호출은 `services/`, 순수 계산은 `utils/`, 상태 관리는 `hooks/`, 그리기는 `components/`
 - **앱 전환 대비**: 브라우저 전용 기능(위치 등)은 `services/` 한 파일에 감싸 두어 Capacitor 전환 시 그 파일만 교체
 
+## 체감온도
+
+서버가 초단기실황의 기온·습도·풍속으로 계산한다 (`server/utils/feelsLike.ts`, [기상청 기상자료개방포털 산출식](https://data.kma.go.kr/climate/windChill/selectWindChillChart.do)).
+
+- **겨울철(10~4월)**: 기온 + 바람. `13.12 + 0.6215T − 11.37V^0.16 + 0.3965V^0.16·T` (V: km/h). 기온 10°C 이하, 풍속 1.3m/s 이상일 때만 쓰고 그 밖에는 기온 그대로
+- **여름철(5~9월)**: 기온 + 습도. 습구온도(Stull 추정식)로 계산하는 2022.6.2. 개정식
+- 화면은 체감온도가 기온과 1°C 이상 다를 때만 "체감 N°C"를 보여준다
+
 ## 옷차림 추천 로직
 
-기온 구간별 기본 추천:
+**체감온도** 구간별 기본 추천 (체감온도가 없으면 현재 기온):
 
-| 기온 | 옷차림 |
+| 체감온도 | 옷차림 |
 |---|---|
 | 28°C 이상 | 민소매, 반팔, 반바지, 린넨 소재 |
 | 23~27°C | 반팔, 얇은 셔츠, 반바지, 면바지 |
@@ -216,7 +225,7 @@ npm test   # server + client 테스트 (Vitest)
 
 - 테스트 파일은 대상 파일 옆에 `*.test.ts`로 둔다 (예: `server/utils/kmaTime.test.ts`).
 - 외부 API를 부르지 않아서 인증키 없이, 오프라인에서도 돈다.
-- 대상: 발표 시각 계산(`kmaTime`), 격자 변환(`kmaGrid`), 미세먼지 등급(`dustGrade`), 동네 이름(`regionLabel`), 옷차림 추천(`outfit`), 업데이트 시각 문구(`useAutoRefresh`)
+- 대상: 발표 시각 계산(`kmaTime`), 격자 변환(`kmaGrid`), 미세먼지 등급(`dustGrade`), 동네 이름(`regionLabel`), 체감온도(`feelsLike`), 옷차림 추천(`outfit`), 업데이트 시각 문구(`useAutoRefresh`)
 
 ## Vercel 배포
 

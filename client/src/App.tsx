@@ -46,6 +46,7 @@ function buildOutfitInput(
 
   return {
     currentTemperature: weather.temperature,
+    feelsLikeTemperature: weather.feelsLikeTemperature,
     currentPrecipitationTypeCode: weather.precipitationTypeCode,
     minTemperature: minTemperature,
     maxTemperature: maxTemperature,

@@ -5,6 +5,7 @@ import type { OutfitInput } from './outfit';
 // 안내가 하나도 안 붙는 기본 입력 (맑음, 일교차 작음, 공기 좋음, 꽃가루 비시즌)
 const base: OutfitInput = {
   currentTemperature: 20,
+  feelsLikeTemperature: null,
   currentPrecipitationTypeCode: 0,
   minTemperature: 15,
   maxTemperature: 22,
@@ -27,6 +28,16 @@ describe('기온 구간별 옷 (경계값은 위쪽 구간)', () => {
     [-10, '패딩'],
   ])('%f°C → %s부터', (temperature, firstItem) => {
     expect(clothesOf(temperature)[0]).toBe(firstItem);
+  });
+});
+
+describe('체감온도 기준 옷', () => {
+  it('기온 6°C라도 바람 때문에 체감 3°C면 패딩', () => {
+    expect(recommendOutfit({ ...base, currentTemperature: 6, feelsLikeTemperature: 3 }).clothes[0]).toBe('패딩');
+  });
+
+  it('체감온도가 없으면 현재 기온으로 (6°C → 코트)', () => {
+    expect(recommendOutfit({ ...base, currentTemperature: 6, feelsLikeTemperature: null }).clothes[0]).toBe('코트');
   });
 });
 

@@ -66,6 +66,10 @@ export function WeatherCard({ weather, skyCode, errorMessage, onRetry, retrying,
     <div className="weather-card">
       <p className="emoji">{emoji}</p>
       <p className="temperature">{Math.round(weather.temperature)}°C</p>
+      {/* 체감온도가 기온과 1도 넘게 다를 때만 (바람 없는 날은 숨긴다) */}
+      {Math.abs(weather.feelsLikeTemperature - weather.temperature) >= 1 && (
+        <p className="feels-like">체감 {Math.round(weather.feelsLikeTemperature)}°C</p>
+      )}
       <p className="description">{description}</p>
       <div className="details">
         <span>습도 {weather.humidity}%</span>

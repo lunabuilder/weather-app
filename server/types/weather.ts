@@ -13,6 +13,7 @@ export interface CurrentWeather {
   temperature: number; // 기온 (℃)
   humidity: number; // 습도 (%)
   windSpeed: number; // 풍속 (m/s)
+  feelsLikeTemperature: number; // 체감온도 (℃, 기상청 산출식. 바람·습도 조건이 안 맞으면 기온과 같음)
   rainfall1h: number; // 1시간 강수량 (mm)
   precipitationTypeCode: number; // 강수형태 코드 (0 없음, 1 비, 2 비/눈, 3 눈, 5 빗방울, 6 빗방울눈날림, 7 눈날림)
   precipitationType: string; // 강수형태 설명

@@ -6,6 +6,7 @@
 // 입력: 추천에 쓰는 날씨 값 (예보를 못 받으면 null)
 export interface OutfitInput {
   currentTemperature: number;
+  feelsLikeTemperature: number | null; // 체감온도 (없으면 현재 기온으로 판단)
   currentPrecipitationTypeCode: number; // 지금 강수형태 (0 없음, 1 비, 2 비/눈, 3 눈, 5 빗방울, 6 빗방울눈날림, 7 눈날림)
   minTemperature: number | null;
   maxTemperature: number | null;
@@ -43,9 +44,9 @@ export const TEMPERATURE_RANGES: TemperatureRange[] = [
   { minTemperature: -Infinity, clothes: ['패딩', '두꺼운 코트', '목도리', '기모'] },
 ];
 
-// ① 기준 기온: 지금 체감하는 현재 기온 (일교차는 ④에서 따로 안내)
+// ① 기준 기온: 체감온도 (바람 부는 겨울날은 기온보다 낮다). 없으면 현재 기온. 일교차는 ④에서 따로 안내
 function getBaseTemperature(input: OutfitInput): number {
-  return input.currentTemperature;
+  return input.feelsLikeTemperature ?? input.currentTemperature;
 }
 
 // ② 기온 → 옷 목록 (따뜻한 구간부터 보다가 처음 맞는 구간)

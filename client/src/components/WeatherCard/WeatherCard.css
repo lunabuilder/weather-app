@@ -23,6 +23,13 @@
   margin: 0;
 }
 
+/* 기온 바로 아래 체감온도 */
+.weather-card .feels-like {
+  margin: -4px 0 4px;
+  font-size: 15px;
+  opacity: 0.85;
+}
+
 .weather-card .description {
   font-size: 18px;
   margin: 10px 0;

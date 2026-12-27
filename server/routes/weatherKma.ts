@@ -7,9 +7,11 @@ import {
   getVillageForecastBaseDateTime,
   getDayStartForecastBaseDateTime,
   getTodayKstDate,
+  getCurrentKstMonth,
 } from '../utils/kmaTime.js';
 import type { KmaBaseDateTime } from '../utils/kmaTime.js';
 import { convertLatLonToGrid } from '../utils/kmaGrid.js';
+import { calculateFeelsLike } from '../utils/feelsLike.js';
 import type { KmaGrid } from '../utils/kmaGrid.js';
 import type { CurrentWeather, DailyForecast, Forecast, HourlyForecast } from '../types/weather.js';
 
@@ -209,15 +211,20 @@ router.get('/current', async (req: Request<object, unknown, unknown, LocationQue
     // 강수형태 코드 (숫자)
     const precipitationTypeCode = Number(values.PTY);
 
+    const temperature = Number(values.T1H);
+    const humidity = Number(values.REH);
+    const windSpeed = Number(values.WSD);
+
     // 화면에 필요한 값만 정리해서 보낸다
     const currentWeather: CurrentWeather = {
       baseDate: baseDate,
       baseTime: baseTime,
       nx: nx,
       ny: ny,
-      temperature: Number(values.T1H), // 기온 (℃)
-      humidity: Number(values.REH), // 습도 (%)
-      windSpeed: Number(values.WSD), // 풍속 (m/s)
+      temperature: temperature, // 기온 (℃)
+      humidity: humidity, // 습도 (%)
+      windSpeed: windSpeed, // 풍속 (m/s)
+      feelsLikeTemperature: calculateFeelsLike(temperature, humidity, windSpeed, getCurrentKstMonth()), // 체감온도 (℃)
       rainfall1h: Number(values.RN1), // 1시간 강수량 (mm)
       precipitationTypeCode: precipitationTypeCode, // 강수형태 코드
       precipitationType: PRECIPITATION_TYPE_LABELS[precipitationTypeCode] || '알 수 없음', // 강수형태 설명
