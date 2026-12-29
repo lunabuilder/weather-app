@@ -1,5 +1,7 @@
 # 날씨 옷차림 앱 (Weather App)
 
+[![CI](https://github.com/lunachainx/weather-app/actions/workflows/ci.yml/badge.svg)](https://github.com/lunachainx/weather-app/actions/workflows/ci.yml)
+
 내 위치의 날씨·예보·미세먼지·꽃가루를 **한 화면에서** 보고, 오늘 뭘 입을지 추천받는 모바일 웹앱.
 
 🔗 **배포 주소: [weather-app-opal-phi-28.vercel.app](https://weather-app-opal-phi-28.vercel.app)** 

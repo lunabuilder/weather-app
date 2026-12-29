@@ -227,6 +227,7 @@ npm test   # server + client 테스트 (Vitest)
 - 외부 API를 부르지 않아서 인증키 없이, 오프라인에서도 돈다.
 - 라우트 회귀 테스트(`routes/weatherKma.test.ts`): 가짜 기상청 응답으로 `/forecast`를 실제 호출해서, 저녁에도 오늘 최저/최고를 그날 첫 발표에서 가져오는지, 그 요청이 실패해도 응답하는지, 필요 없는 시간대엔 추가 요청을 안 하는지 확인
 - 테스트는 타입 검사를 하지 않으므로 `npm run typecheck`(server)·`npm run build`(client)도 같이 돌린다
+- GitHub Actions(`.github/workflows/ci.yml`)가 main push·PR마다 server(타입 검사 + 테스트), client(타입 검사·빌드 + 테스트)를 자동으로 돌린다
 - 대상: 발표 시각 계산(`kmaTime`), 격자 변환(`kmaGrid`), 미세먼지 등급(`dustGrade`), 동네 이름(`regionLabel`), 체감온도(`feelsLike`), 옷차림 추천(`outfit`), 업데이트 시각 문구(`useAutoRefresh`)
 
 ## Vercel 배포
