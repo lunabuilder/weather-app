@@ -20,7 +20,7 @@
 
 | 구분 | 기술 |
 |---|---|
-| Frontend | React 19, TypeScript (strict), Vite |
+| Frontend | React 19, TypeScript (strict), Vite 8 |
 | Backend | Node.js, Express 5, TypeScript (strict), Axios |
 | 배포 | Vercel (정적 화면 + 서버리스 함수, 서울 리전) |
 | 외부 API | 기상청 API허브, 에어코리아·기상청 보건기상지수(공공데이터포털), 카카오 로컬 |
