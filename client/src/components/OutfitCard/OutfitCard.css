@@ -14,7 +14,7 @@
   color: #555;
 }
 
-/* 로직 작성 전 안내 문구 */
+/* 추천할 게 없을 때 안내 */
 .outfit-empty {
   margin: 0;
   font-size: 14px;
@@ -54,4 +54,36 @@
 
 .outfit-tips li:first-child {
   border-top: none;
+}
+
+/* 내일 미리보기 (저녁에만) */
+.outfit-tomorrow {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed #ddd;
+}
+
+.outfit-tomorrow h3 {
+  font-size: 15px;
+  margin: 0 0 4px;
+  color: #555;
+}
+
+.outfit-tomorrow-summary {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: #777;
+}
+
+/* 내일 옷 태그는 밤 느낌의 연한 남색 */
+.outfit-clothes.tomorrow li {
+  background: #eef0f7;
+  color: #3d4a7a;
+}
+
+/* 옷이 오늘과 같을 때 한 줄 안내 */
+.outfit-tomorrow-same {
+  margin: 0;
+  font-size: 15px;
+  color: #3d4a7a;
 }

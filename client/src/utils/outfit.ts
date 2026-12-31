@@ -150,3 +150,46 @@ export function recommendOutfit(input: OutfitInput): OutfitRecommendation {
 
   return { clothes, tips };
 }
+
+// ─────────────────────────────────────────────
+// 내일 옷차림 미리보기 (저녁에 내일 입을 옷을 고를 때)
+// ─────────────────────────────────────────────
+
+// 이 시각(로컬 시각)부터 내일 옷차림을 함께 보여준다
+export const TOMORROW_PREVIEW_START_HOUR = 18;
+
+// 내일 미리보기를 보여줄 시간인지 (18:00~23:59)
+export function shouldShowTomorrowPreview(now: Date): boolean {
+  return now.getHours() >= TOMORROW_PREVIEW_START_HOUR;
+}
+
+// 입력: 내일 일별 예보 값
+export interface TomorrowOutfitInput {
+  minTemperature: number | null;
+  maxTemperature: number | null;
+  maxPrecipitationProbability: number | null;
+}
+
+// 내일 추천. 출근길 기준이라 아침 최저기온으로 옷을 고른다 (최저가 없으면 최고기온)
+// 미세먼지·꽃가루는 내일 값이 없어서 빼고, 비는 내일 최대 강수확률로 안내한다
+export function recommendTomorrowOutfit(input: TomorrowOutfitInput): OutfitRecommendation | null {
+  const baseTemperature = input.minTemperature ?? input.maxTemperature;
+  if (baseTemperature === null) {
+    return null;
+  }
+  return recommendOutfit({
+    currentTemperature: baseTemperature,
+    feelsLikeTemperature: null,
+    currentPrecipitationTypeCode: 0, // 아직 오지 않은 날이라 "지금 비" 안내는 쓰지 않는다
+    minTemperature: input.minTemperature,
+    maxTemperature: input.maxTemperature,
+    maxPrecipitationProbability: input.maxPrecipitationProbability,
+    dustGradeCode: null,
+    maxPollenRiskCode: null,
+  });
+}
+
+// 두 추천의 옷 목록이 같은지 (같으면 내일 칸에서 옷 태그를 생략한다)
+export function isSameClothes(a: OutfitRecommendation, b: OutfitRecommendation): boolean {
+  return a.clothes.length === b.clothes.length && a.clothes.every((item, index) => item === b.clothes[index]);
+}

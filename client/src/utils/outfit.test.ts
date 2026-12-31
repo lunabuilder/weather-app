@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { recommendOutfit } from './outfit';
+import { isSameClothes, recommendOutfit, recommendTomorrowOutfit, shouldShowTomorrowPreview } from './outfit';
 import type { OutfitInput } from './outfit';
 
 // 안내가 하나도 안 붙는 기본 입력 (맑음, 일교차 작음, 공기 좋음, 꽃가루 비시즌)
@@ -101,5 +101,41 @@ describe('안내 순서', () => {
   it('우산 → 일교차 → 미세먼지 → 꽃가루', () => {
     const tips = tipsOf({ maxPrecipitationProbability: 80, minTemperature: 0, maxTemperature: 12, dustGradeCode: 4, maxPollenRiskCode: 3 });
     expect(tips.map((tip) => tip.slice(0, 2))).toEqual(['☂️', '🧥', '😷', '🌼']);
+  });
+});
+
+describe('내일 옷차림 미리보기', () => {
+  it('저녁 6시부터 자정 전까지만 보여준다', () => {
+    expect(shouldShowTomorrowPreview(new Date(2026, 11, 24, 17, 59))).toBe(false);
+    expect(shouldShowTomorrowPreview(new Date(2026, 11, 24, 18, 0))).toBe(true);
+    expect(shouldShowTomorrowPreview(new Date(2026, 11, 24, 23, 59))).toBe(true);
+    expect(shouldShowTomorrowPreview(new Date(2026, 11, 25, 0, 0))).toBe(false);
+  });
+
+  it('아침 최저기온으로 옷을 고른다 (최고 12°C여도 최저 4°C면 패딩)', () => {
+    const tomorrow = recommendTomorrowOutfit({ minTemperature: 4, maxTemperature: 12, maxPrecipitationProbability: 0 });
+    expect(tomorrow?.clothes[0]).toBe('패딩');
+  });
+
+  it('최저기온이 없으면 최고기온으로', () => {
+    const tomorrow = recommendTomorrowOutfit({ minTemperature: null, maxTemperature: 24, maxPrecipitationProbability: 0 });
+    expect(tomorrow?.clothes[0]).toBe('반팔');
+  });
+
+  it('기온을 하나도 모르면 미리보기 없음', () => {
+    expect(recommendTomorrowOutfit({ minTemperature: null, maxTemperature: null, maxPrecipitationProbability: 60 })).toBeNull();
+  });
+
+  it('내일 강수확률·일교차로 안내 (지금 비 안내는 없음)', () => {
+    const tomorrow = recommendTomorrowOutfit({ minTemperature: -6, maxTemperature: 4, maxPrecipitationProbability: 60 });
+    expect(tomorrow?.tips).toEqual(['☂️ 비 올 확률 60%, 우산 챙기세요', '🧥 일교차 10°C, 겉옷 챙기세요']);
+  });
+
+  it('옷 목록이 같은지 비교', () => {
+    const cold = recommendOutfit({ ...base, currentTemperature: -2 });
+    const coldTomorrow = recommendTomorrowOutfit({ minTemperature: -6, maxTemperature: 4, maxPrecipitationProbability: 0 });
+    const warmTomorrow = recommendTomorrowOutfit({ minTemperature: 15, maxTemperature: 22, maxPrecipitationProbability: 0 });
+    expect(coldTomorrow && isSameClothes(cold, coldTomorrow)).toBe(true);
+    expect(warmTomorrow && isSameClothes(cold, warmTomorrow)).toBe(false);
   });
 });

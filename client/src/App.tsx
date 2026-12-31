@@ -6,8 +6,9 @@ import { PollenCard } from './components/PollenCard/PollenCard';
 import { SkeletonCards } from './components/Skeleton/Skeleton';
 import { useWeather } from './hooks/useWeather';
 import { useAutoRefresh, formatUpdatedAt } from './hooks/useAutoRefresh';
-import { recommendOutfit } from './utils/outfit';
+import { isSameClothes, recommendOutfit, recommendTomorrowOutfit, shouldShowTomorrowPreview } from './utils/outfit';
 import type { OutfitInput, OutfitRecommendation } from './utils/outfit';
+import type { TomorrowPreview } from './components/OutfitCard/OutfitCard';
 import type { CurrentWeather, DailyForecast, Dust, Forecast, Pollen, Region } from './types/weather';
 import './App.css';
 
@@ -53,6 +54,32 @@ function buildOutfitInput(
     maxPrecipitationProbability: maxPrecipitationProbability,
     dustGradeCode: dust ? dust.worstGradeCode : null,
     maxPollenRiskCode: pollen ? pollen.maxRiskCode : null,
+  };
+}
+
+// 저녁이면 내일 옷차림 미리보기 (내일 예보가 없으면 null)
+function buildTomorrowPreview(
+  forecast: Forecast | null,
+  todayRecommendation: OutfitRecommendation | null,
+  now: Date,
+): TomorrowPreview | null {
+  if (!forecast || !shouldShowTomorrowPreview(now)) {
+    return null;
+  }
+  const tomorrow = forecast.daily.find((day) => day.dayLabel === '내일');
+  if (!tomorrow) {
+    return null;
+  }
+  const recommendation = recommendTomorrowOutfit(tomorrow);
+  if (!recommendation) {
+    return null;
+  }
+  return {
+    minTemperature: tomorrow.minTemperature,
+    maxTemperature: tomorrow.maxTemperature,
+    sky: tomorrow.sky,
+    recommendation: recommendation,
+    sameClothesAsToday: todayRecommendation !== null && isSameClothes(todayRecommendation, recommendation),
   };
 }
 
@@ -129,7 +156,7 @@ function App() {
             retrying={loading}
             locationLabel={getLocationLabel(region, dust, pollen)}
           />
-          <OutfitCard recommendation={outfitRecommendation} />
+          <OutfitCard recommendation={outfitRecommendation} tomorrow={buildTomorrowPreview(forecast, outfitRecommendation, new Date(now))} />
           <ForecastCard forecast={forecast} errorMessage={forecastError} onRetry={fetchWeather} retrying={loading} />
           <DustCard dust={dust} errorMessage={dustError} onRetry={fetchWeather} retrying={loading} />
           <PollenCard pollen={pollen} errorMessage={pollenError} onRetry={fetchWeather} retrying={loading} />
