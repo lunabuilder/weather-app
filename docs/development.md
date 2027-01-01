@@ -180,7 +180,10 @@ weather-app/
 
 ### 1. 의존성 설치
 
+Node.js **22.12 이상**이 필요하다. Vite 8의 번들러(rolldown)는 운영체제별 실행 파일을 쓰는데, Node가 낮으면 npm이 그 파일을 조용히 건너뛰어서 `Cannot find native binding` 에러가 난다.
+
 ```bash
+nvm use               # .nvmrc에 적힌 Node 22로 맞춘다 (nvm 사용 시)
 npm run install:all
 ```
 

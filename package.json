@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "React + Node.js Weather Application",
   "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "client": "npm run dev --prefix client",
     "server": "npm run dev --prefix server",

@@ -100,6 +100,8 @@ flowchart LR
 
 ## 실행 방법
 
+Node.js **22.12 이상**이 필요하다 (Vite 8). nvm을 쓰면 폴더에서 `nvm use`로 맞출 수 있다 (`.nvmrc`).
+
 ```bash
 npm run install:all               # client + server 의존성 설치
 cp server/.env.example server/.env  # 인증키 입력 (아래 문서 참고)
